@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-labelledby="arch-title">
+  <title id="arch-title">TraceLab Layered Architecture and Trust Boundaries</title>
+  <rect width="880" height="340" rx="16" fill="#090d16" stroke="#64748b" stroke-width="1.5"/>
+  <text x="440" y="34" text-anchor="middle" font-family="system-ui, sans-serif" font-size="18" font-weight="700" fill="#f8fafc">TraceLab Layered Architecture &amp; Deterministic Source of Truth</text>
+
+  <!-- Client UI Box -->
+  <rect x="28" y="64" width="250" height="236" rx="12" fill="#0d1424" stroke="#22d3ee" stroke-width="2"/>
+  <text x="153" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#67e8f9">Client Presentation Layer</text>
+  <rect x="46" y="110" width="214" height="44" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="153" y="130" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">Lightweight Catalog &amp; Compare</text>
+  <text x="153" y="146" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">Lazy Visualizers · Dual-Ring A11y</text>
+  <rect x="46" y="166" width="214" height="52" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="153" y="186" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">O(1) Playback &amp; SVG Visuals</text>
+  <text x="153" y="202" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">Stage 1 Shield · Memo Grid &amp; Chart</text>
+  <rect x="46" y="230" width="214" height="52" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="153" y="250" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">Local Progress &amp; Teacher Studio</text>
+  <text x="153" y="266" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">Singleton Store + Safe Base64URL</text>
+
+  <!-- Pure TS Engines Box -->
+  <rect x="315" y="64" width="250" height="236" rx="12" fill="#0d1424" stroke="#34d399" stroke-width="2"/>
+  <text x="440" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#6ee7b7">Pure-TS CS Engine Layer</text>
+  <rect x="333" y="110" width="214" height="52" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="440" y="130" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">Unified Typed Lab Registry</text>
+  <text x="440" y="146" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">6 Labs · Per-Field Sanitization</text>
+  <rect x="333" y="174" width="214" height="52" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="440" y="194" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">6 Deterministic Simulators</text>
+  <text x="440" y="210" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">Sorting · Search · A* · DP · AVL · Cache</text>
+  <rect x="333" y="238" width="214" height="44" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="440" y="258" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">Differential Causal Explainer</text>
+  <text x="440" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">Polarity-Aware Metric Deltas</text>
+
+  <!-- Server & Security Box -->
+  <rect x="602" y="64" width="250" height="236" rx="12" fill="#0d1424" stroke="#fbbf24" stroke-width="2"/>
+  <text x="727" y="92" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#fcd34d">Server &amp; Security Boundary</text>
+  <rect x="620" y="110" width="214" height="52" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="727" y="130" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">Next.js 16 Nonce Proxy</text>
+  <text x="727" y="146" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">Strict CSP Nonce · Conditional HSTS</text>
+  <rect x="620" y="174" width="214" height="52" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="727" y="194" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">POST /api/mentor Guard</text>
+  <text x="727" y="210" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">RateLimit First · Strict JSON · XML Escape</text>
+  <rect x="620" y="238" width="214" height="44" rx="8" fill="#111827" stroke="#64748b"/>
+  <text x="727" y="258" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#f8fafc">Gemini + EN/HI Fallback</text>
+  <text x="727" y="274" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#cbd5e1">Cached SDK Client + 12s Abort</text>
+</svg>

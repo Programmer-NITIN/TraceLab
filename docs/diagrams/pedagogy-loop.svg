@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 210" width="880" height="210" role="img" aria-labelledby="loop-title">
+  <title id="loop-title">TraceLab Five-Stage Guided Pedagogy Loop</title>
+  <rect width="880" height="210" rx="16" fill="#090d16" stroke="#64748b" stroke-width="1.5"/>
+  <text x="440" y="34" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#f8fafc">Five-Stage Guided Scientific Discovery Loop</text>
+
+  <g font-family="system-ui, sans-serif">
+    <rect x="24" y="64" width="150" height="110" rx="10" fill="#0d1424" stroke="#22d3ee" stroke-width="2"/>
+    <text x="99" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#67e8f9">1. Predict</text>
+    <text x="99" y="112" text-anchor="middle" font-size="11" fill="#e2e8f0">Spoiler Shield locks</text>
+    <text x="99" y="128" text-anchor="middle" font-size="11" fill="#e2e8f0">trace before hypothesis</text>
+    <text x="99" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#22d3ee">Tests intuition</text>
+
+    <rect x="194" y="64" width="150" height="110" rx="10" fill="#0d1424" stroke="#34d399" stroke-width="2"/>
+    <text x="269" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#6ee7b7">2. Experiment</text>
+    <text x="269" y="112" text-anchor="middle" font-size="11" fill="#e2e8f0">Manipulate inputs,</text>
+    <text x="269" y="128" text-anchor="middle" font-size="11" fill="#e2e8f0">step trace &amp; notes</text>
+    <text x="269" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#34d399">Live visualization</text>
+
+    <rect x="364" y="64" width="150" height="110" rx="10" fill="#0d1424" stroke="#a78bfa" stroke-width="2"/>
+    <text x="439" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#c4b5fd">3. Understand</text>
+    <text x="439" y="112" text-anchor="middle" font-size="11" fill="#e2e8f0">Causal delta: why</text>
+    <text x="439" y="128" text-anchor="middle" font-size="11" fill="#e2e8f0">metrics changed</text>
+    <text x="439" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#a78bfa">One-click compare</text>
+
+    <rect x="534" y="64" width="150" height="110" rx="10" fill="#0d1424" stroke="#fbbf24" stroke-width="2"/>
+    <text x="609" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#fcd34d">4. Check</text>
+    <text x="609" y="112" text-anchor="middle" font-size="11" fill="#e2e8f0">MCQs with 3-tier</text>
+    <text x="609" y="128" text-anchor="middle" font-size="11" fill="#e2e8f0">progressive hints</text>
+    <text x="609" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#fbbf24">Concept mastery</text>
+
+    <rect x="704" y="64" width="150" height="110" rx="10" fill="#0d1424" stroke="#fb7185" stroke-width="2"/>
+    <text x="779" y="90" text-anchor="middle" font-size="13" font-weight="700" fill="#fecdd3">5. Challenge</text>
+    <text x="779" y="112" text-anchor="middle" font-size="11" fill="#e2e8f0">Break worst cases</text>
+    <text x="779" y="128" text-anchor="middle" font-size="11" fill="#e2e8f0">via parameter goals</text>
+    <text x="779" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#fb7185">Engine-verified</text>
+  </g>
+</svg>

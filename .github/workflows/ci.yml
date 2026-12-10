@@ -1,0 +1,47 @@
+name: TraceLab CI Quality & Accessibility Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Security vulnerability audit
+        run: npm audit --audit-level=high
+
+      - name: Code formatting check
+        run: npm run format:check
+
+      - name: ESLint static analysis
+        run: npm run lint
+
+      - name: TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: Unit, hook, component & API tests with coverage
+        run: npm run test:coverage
+
+      - name: Build production standalone server
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & Axe WCAG 2.1 AA audits
+        run: npm run test:e2e

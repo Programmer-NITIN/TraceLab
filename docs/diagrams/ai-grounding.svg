@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" width="880" height="220" role="img" aria-labelledby="ai-title">
+  <title id="ai-title">Server-Side AI Mentor Security and Deterministic Grounding Pipeline</title>
+  <rect width="880" height="220" rx="16" fill="#090d16" stroke="#64748b" stroke-width="1.5"/>
+  <text x="440" y="34" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#f8fafc">POST /api/mentor — Security Guards &amp; Server-Recomputed Grounding</text>
+
+  <g font-family="system-ui, sans-serif">
+    <rect x="24" y="68" width="185" height="110" rx="10" fill="#111827" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="116" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#67e8f9">1. Edge &amp; Rate Guards</text>
+    <text x="116" y="118" text-anchor="middle" font-size="11" fill="#e2e8f0">Origin/Sec-Fetch (403)</text>
+    <text x="116" y="135" text-anchor="middle" font-size="11" fill="#e2e8f0">Exact JSON Type (415)</text>
+    <text x="116" y="152" text-anchor="middle" font-size="11" fill="#e2e8f0">RateLimit Before Parse (429)</text>
+
+    <rect x="234" y="68" width="190" height="110" rx="10" fill="#111827" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="329" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#fcd34d">2. Bounds &amp; Sanitization</text>
+    <text x="329" y="118" text-anchor="middle" font-size="11" fill="#e2e8f0">8 KB Stream Cap (413)</text>
+    <text x="329" y="135" text-anchor="middle" font-size="11" fill="#e2e8f0">Strict Lab Bounds (400)</text>
+    <text x="329" y="152" text-anchor="middle" font-size="11" fill="#e2e8f0">NFKC + XML Escape</text>
+
+    <rect x="449" y="68" width="195" height="110" rx="10" fill="#111827" stroke="#34d399" stroke-width="1.5"/>
+    <text x="546" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#6ee7b7">3. Server Recomputation</text>
+    <text x="546" y="118" text-anchor="middle" font-size="11" fill="#e2e8f0">Zero Trust in Client Stats</text>
+    <text x="546" y="135" text-anchor="middle" font-size="11" fill="#e2e8f0">Rebuilds Trace &amp; Delta</text>
+    <text x="546" y="152" text-anchor="middle" font-size="11" fill="#e2e8f0">Clamps Step Index</text>
+
+    <rect x="669" y="68" width="187" height="110" rx="10" fill="#111827" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="762" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#c4b5fd">4. Grounded Output</text>
+    <text x="762" y="118" text-anchor="middle" font-size="11" fill="#e2e8f0">Cached SDK + 12s Abort</text>
+    <text x="762" y="135" text-anchor="middle" font-size="11" fill="#e2e8f0">or EN/HI Offline Fallback</text>
+    <text x="762" y="152" text-anchor="middle" font-size="11" fill="#e2e8f0">Math-Safe HTML Scrub</text>
+  </g>
+</svg>

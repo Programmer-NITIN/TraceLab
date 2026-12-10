@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 200" width="880" height="200" role="img" aria-labelledby="assign-title">
+  <title id="assign-title">Teacher Studio Shareable Assignment Flow</title>
+  <rect width="880" height="200" rx="16" fill="#090d16" stroke="#64748b" stroke-width="1.5"/>
+  <text x="440" y="34" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" font-weight="700" fill="#f8fafc">Zero-Database Teacher Studio &amp; Shareable Assignment Flow</text>
+
+  <g font-family="system-ui, sans-serif">
+    <rect x="30" y="64" width="240" height="104" rx="10" fill="#111827" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="150" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#c4b5fd">Teacher Authors Activity</text>
+    <text x="150" y="114" text-anchor="middle" font-size="11" fill="#e2e8f0">Picks lab, presets &amp; parameter locks</text>
+    <text x="150" y="132" text-anchor="middle" font-size="11" fill="#e2e8f0">Validated hints &amp; 8 KB token check</text>
+
+    <rect x="320" y="64" width="240" height="104" rx="10" fill="#111827" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="440" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#67e8f9">Zod-Validated Codec</text>
+    <text x="440" y="114" text-anchor="middle" font-size="11" fill="#e2e8f0">Sanitizes prototype keys &amp; bounds</text>
+    <text x="440" y="132" text-anchor="middle" font-size="11" fill="#e2e8f0">Graceful Base64URL encoding</text>
+
+    <rect x="610" y="64" width="240" height="104" rx="10" fill="#111827" stroke="#34d399" stroke-width="1.5"/>
+    <text x="730" y="92" text-anchor="middle" font-size="13" font-weight="700" fill="#6ee7b7">Student Completes &amp; Exports</text>
+    <text x="730" y="114" text-anchor="middle" font-size="11" fill="#e2e8f0">Locked controls stay enforced</text>
+    <text x="730" y="132" text-anchor="middle" font-size="11" fill="#e2e8f0">Downloads verified JSON receipt</text>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Next.js build output & generated helper docs
+.next/
+out/
+AGENTS.md
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Environment files (never commit secrets)
+.env
+.env.local
+.env.*.local
+
+# Test & coverage artifacts
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
