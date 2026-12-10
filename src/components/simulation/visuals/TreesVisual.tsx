@@ -11,15 +11,16 @@ export const TreesVisual = memo(function TreesVisual({ state }: { state: TreesFr
   const width = state.nodes.reduce((max, n) => Math.max(max, n.x + 54), 640);
   const height = 290;
 
-  const summaryDesc = `${state.mode === "avl-balanced" ? "AVL" : "BST"} tree with ${state.insertedCount} nodes, height ${state.treeHeight} (ideal ${state.idealMinHeight}), ${state.rotationsCount} rotations, ${state.comparisons} comparisons.`;
+  const summaryDesc = `${state.mode === "avl-balanced" ? "AVL" : "BST"} tree with ${state.insertedCount} nodes, height ${state.treeHeight} (ideal ${state.idealMinHeight}), ${state.rotationsCount} rotations, ${state.comparisons} comparisons${state.lastRotation ? `, last rotation: ${state.lastRotation}` : ""}${state.searchResult ? `, search: ${state.searchResult}` : ""}.`;
 
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-300">
         <div className="flex flex-wrap gap-3">
-          <span className="text-cyan-300">Inserted</span>
-          <span className="text-violet-300">AVL Rotated</span>
-          <span className="text-emerald-300">Found Key</span>
+          <span className="text-cyan-300">+ Inserted</span>
+          <span className="text-cyan-200">● Active</span>
+          <span className="text-violet-300">↻ AVL Rotated</span>
+          <span className="text-emerald-300">✓ Found Key</span>
           <span className="text-slate-300">Badge = bf (Balance Factor)</span>
         </div>
         {state.lastRotation ? (
@@ -89,25 +90,45 @@ export const TreesVisual = memo(function TreesVisual({ state }: { state: TreesFr
               let fill = "#1e293b";
               let stroke = "#94a3b8";
               let textFill = "#f8fafc";
+              let stateTag = "";
 
               if (node.state === "rotated") {
                 fill = "#a78bfa";
                 stroke = "#ddd6fe";
                 textFill = "#020617";
+                stateTag = "↻";
               } else if (node.state === "found") {
                 fill = "#34d399";
                 stroke = "#a7f3d0";
                 textFill = "#020617";
-              } else if (node.state === "inserted" || node.state === "active") {
+                stateTag = "✓";
+              } else if (node.state === "inserted") {
                 fill = "#22d3ee";
                 stroke = "#a5f3fc";
                 textFill = "#020617";
+                stateTag = "+";
+              } else if (node.state === "active") {
+                fill = "#22d3ee";
+                stroke = "#a5f3fc";
+                textFill = "#020617";
+                stateTag = "●";
               }
 
               const unbalanced = Math.abs(node.balanceFactor) > 1;
 
               return (
                 <g key={node.id}>
+                  {stateTag ? (
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r="20"
+                      fill="none"
+                      stroke={stroke}
+                      strokeWidth="1.5"
+                      strokeDasharray={node.state === "rotated" ? "3 2" : undefined}
+                    />
+                  ) : null}
                   <circle
                     cx={node.x}
                     cy={node.y}
@@ -125,6 +146,17 @@ export const TreesVisual = memo(function TreesVisual({ state }: { state: TreesFr
                   >
                     {node.value}
                   </text>
+                  {stateTag ? (
+                    <text
+                      x={node.x - 19}
+                      y={node.y - 11}
+                      textAnchor="middle"
+                      fill={stroke}
+                      className="font-mono text-[11px] font-bold"
+                    >
+                      {stateTag}
+                    </text>
+                  ) : null}
                   <rect
                     x={node.x + 11}
                     y={node.y - 21}

@@ -90,6 +90,14 @@ const COMPLEXITY_META: Record<
   },
 };
 
+const SORTING_ALGO_LABELS: Record<SortingParams["algorithm"], string> = {
+  bubble: "Bubble Sort",
+  insertion: "Insertion Sort",
+  selection: "Selection Sort",
+  merge: "Merge Sort",
+  quick: "Quick Sort",
+};
+
 /**
  * Runs a completely deterministic sorting trace and emits bounded step frames + complexity telemetry.
  */
@@ -104,7 +112,7 @@ export function runSortingSimulation(rawParams: unknown): SimulationTrace {
     frames,
     makeSortingFrame(
       "Initial State",
-      `Loaded ${working.length} values (${params.pattern}): [${working.join(", ")}].`,
+      `Loaded ${working.length} values (${params.pattern}) for ${SORTING_ALGO_LABELS[params.algorithm]}: [${working.join(", ")}].`,
       working,
       counters,
       {},

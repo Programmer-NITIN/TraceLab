@@ -590,7 +590,8 @@ export function runPathfindingSimulation(rawParams: unknown): SimulationTrace {
       {
         key: "coveragePct",
         label: "Grid Explored",
-        value: `${Math.round((nodesExpanded / (rows * cols)) * 100)}%`,
+        value: Math.round((nodesExpanded / (rows * cols)) * 100),
+        unit: "%",
         tone: "default",
         description: "Share of grid cells expanded before reaching goal",
       },

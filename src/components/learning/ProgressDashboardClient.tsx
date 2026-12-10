@@ -9,12 +9,15 @@ import {
   computeLabMasteryPercent,
   isLabMastered,
   resetAllProgress,
+  updateProfilePreferences,
 } from "@/lib/storage/progressStore";
 import { downloadJsonFile } from "@/lib/utils/browserActions";
 
 export function ProgressDashboardClient() {
   const progress = useLabProgress();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [nameSavedMsg, setNameSavedMsg] = useState<string | null>(null);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
   const resetBtnRef = useRef<HTMLButtonElement | null>(null);
   const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
 
@@ -40,11 +43,41 @@ export function ProgressDashboardClient() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const clean = (nameDraft ?? progress.displayName).trim() || "Learner";
+              updateProfilePreferences(progress.role, clean);
+              setNameDraft(null);
+              setNameSavedMsg(`Saved name "${clean}" for completion receipts.`);
+            }}
+            className="flex items-center gap-1.5"
+          >
+            <label htmlFor="profile-display-name" className="sr-only">
+              Learner Display Name
+            </label>
+            <input
+              id="profile-display-name"
+              type="text"
+              maxLength={50}
+              value={nameDraft ?? progress.displayName}
+              onChange={(e) => setNameDraft(e.target.value)}
+              placeholder="Display Name"
+              className="w-36 rounded-lg border border-slate-500 bg-slate-950 px-2.5 py-2 text-xs font-semibold text-slate-100 placeholder:text-slate-400"
+            />
+            <button
+              type="submit"
+              className="min-h-9 rounded-lg border border-slate-500 bg-slate-800 px-2.5 py-2 text-xs font-bold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
+            >
+              Save Name
+            </button>
+          </form>
+
           <button
             type="button"
             onClick={() => downloadJsonFile("tracelab-progress", progress)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
           >
             <Download className="h-4 w-4" aria-hidden="true" />
             Export JSON
@@ -96,6 +129,15 @@ export function ProgressDashboardClient() {
           )}
         </div>
       </section>
+
+      {nameSavedMsg ? (
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-400/45 bg-emerald-950/55 px-4 py-2 text-xs font-semibold text-emerald-100"
+        >
+          {nameSavedMsg}
+        </p>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-600/80 bg-slate-900/90 p-4 shadow-md">

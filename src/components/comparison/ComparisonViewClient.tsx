@@ -16,12 +16,94 @@ import {
 import { explainSimulationDelta, formatMetricDeltaBadge } from "@/lib/learning/explainDelta";
 import { saveComparisonSlot } from "@/lib/storage/progressStore";
 import { copyToClipboard } from "@/lib/utils/browserActions";
-import type { LabSlug } from "@/types/lab";
+import type { LabDefinition, LabSlug, SimulationTrace } from "@/types/lab";
 
 interface ComparisonViewClientProps {
   initialSlug?: string;
   initialAToken?: string;
   initialBToken?: string;
+}
+
+function isParamVisible(
+  spec: LabDefinition["parameters"][number],
+  params: Record<string, unknown>,
+) {
+  if (!spec.visibleWhen) return true;
+  const depVal = String(params[spec.visibleWhen.key] ?? "");
+  if (spec.visibleWhen.equals !== undefined && depVal !== spec.visibleWhen.equals) return false;
+  if (spec.visibleWhen.notEquals !== undefined && depVal === spec.visibleWhen.notEquals) {
+    return false;
+  }
+  return true;
+}
+
+function ComparisonSlotPanel({
+  slotName,
+  idPrefix,
+  accentClass,
+  outcomeBoxClass,
+  outcomePrefix,
+  lab,
+  presetId,
+  params,
+  trace,
+  onSelectPreset,
+  onChangeParam,
+}: {
+  slotName: string;
+  idPrefix: string;
+  accentClass: string;
+  outcomeBoxClass: string;
+  outcomePrefix: string;
+  lab: LabDefinition;
+  presetId: string;
+  params: Record<string, unknown>;
+  trace: SimulationTrace;
+  onSelectPreset: (presetId: string) => void;
+  onChangeParam: (key: string, value: unknown) => void;
+}) {
+  return (
+    <section
+      aria-label={slotName}
+      className={`space-y-3 rounded-2xl border bg-slate-900/90 p-4 shadow-xl ${accentClass}`}
+    >
+      <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h2 className="text-base font-bold text-white">{slotName}</h2>
+        <select
+          aria-label={`Load preset into ${slotName}`}
+          value={presetId}
+          onChange={(e) => onSelectPreset(e.target.value)}
+          className="rounded-lg border border-slate-500 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-200"
+        >
+          <option value="" disabled className="bg-slate-950 text-slate-400">
+            Load Preset...
+          </option>
+          {lab.presets.map((p) => (
+            <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="space-y-2">
+        {lab.parameters.map((spec) =>
+          isParamVisible(spec, params) ? (
+            <ParameterControl
+              key={`${idPrefix}-${spec.key}`}
+              idPrefix={idPrefix}
+              spec={spec}
+              value={params[spec.key]}
+              allParams={params}
+              onChange={onChangeParam}
+            />
+          ) : null,
+        )}
+      </div>
+      <p className={`rounded-xl border p-2.5 text-xs font-semibold ${outcomeBoxClass}`}>
+        {outcomePrefix}: {trace.finalOutcomeSummary}
+      </p>
+    </section>
+  );
 }
 
 export function ComparisonViewClient({
@@ -53,7 +135,6 @@ export function ComparisonViewClient({
     };
   }, []);
 
-  // Hydrate saved Slot A/B cleanly from progress unless overridden by URL token or local edit
   const savedComp = progress.savedComparisons[slug];
   const paramsA = useMemo(
     () =>
@@ -68,10 +149,9 @@ export function ComparisonViewClient({
     [draftB, lab, savedComp?.slotB, slug],
   );
 
-  const handleSelectLab = (nextSlug: LabSlug) => {
-    const nextLab = getLabDefinition(nextSlug) ?? ALL_LABS[0];
-    if (!nextLab) return;
-    setSlug(nextSlug);
+  const handleSelectLab = (raw: string) => {
+    if (!isLabSlug(raw)) return;
+    setSlug(raw);
     setDraftA(null);
     setDraftB(null);
     setPresetAId("");
@@ -141,7 +221,7 @@ export function ComparisonViewClient({
           <select
             id="compare-lab-select"
             value={slug}
-            onChange={(e) => handleSelectLab(e.target.value as LabSlug)}
+            onChange={(e) => handleSelectLab(e.target.value)}
             className="rounded-lg border border-slate-500 bg-slate-950 px-3 py-2 text-sm font-semibold text-slate-100"
           >
             {ALL_LABS.map((l) => (
@@ -154,7 +234,7 @@ export function ComparisonViewClient({
           <button
             type="button"
             onClick={() => void handleCopyCompareLink()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-2 text-xs font-bold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
           >
             {copied ? (
               <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" />
@@ -163,116 +243,67 @@ export function ComparisonViewClient({
             )}
             {copied ? "Comparison Copied" : "Share A vs B"}
           </button>
+          {copied ? (
+            <span role="status" aria-live="polite" className="sr-only">
+              Comparison link copied to clipboard.
+            </span>
+          ) : null}
         </div>
       </div>
 
       {/* Config A & Config B Panels */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <section
-          aria-label="Configuration A"
-          className="space-y-3 rounded-2xl border border-cyan-400/45 bg-slate-900/90 p-4 shadow-xl"
-        >
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <h2 className="text-base font-bold text-cyan-200">Configuration A (Baseline)</h2>
-            <select
-              aria-label="Load preset into Configuration A"
-              value={presetAId}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                const preset = lab.presets.find((p) => p.id === nextId);
-                if (preset) {
-                  const nextParams = sanitizeLabParams(slug, preset.params);
-                  setPresetAId(nextId);
-                  setDraftA(nextParams);
-                  saveComparisonSlot(slug, "slotA", nextParams);
-                }
-              }}
-              className="rounded-lg border border-slate-500 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-200"
-            >
-              <option value="" disabled className="bg-slate-950 text-slate-400">
-                Load Preset...
-              </option>
-              {lab.presets.map((p) => (
-                <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            {lab.parameters.map((spec) => (
-              <ParameterControl
-                key={`a-${spec.key}`}
-                idPrefix="cmp-a"
-                spec={spec}
-                value={paramsA[spec.key]}
-                allParams={paramsA}
-                onChange={(k, v) => {
-                  const nextParams = sanitizeLabParams(slug, { ...(draftA ?? paramsA), [k]: v });
-                  setPresetAId("");
-                  setDraftA(nextParams);
-                  saveComparisonSlot(slug, "slotA", nextParams);
-                }}
-              />
-            ))}
-          </div>
-          <p className="rounded-xl border border-cyan-400/45 bg-cyan-950/45 p-2.5 text-xs font-semibold text-cyan-100">
-            Outcome A: {traceA.finalOutcomeSummary}
-          </p>
-        </section>
+        <ComparisonSlotPanel
+          slotName="Configuration A (Baseline)"
+          idPrefix="cmp-a"
+          accentClass="border-cyan-400/45"
+          outcomeBoxClass="border-cyan-400/45 bg-cyan-950/45 text-cyan-100"
+          outcomePrefix="Outcome A"
+          lab={lab}
+          presetId={presetAId}
+          params={paramsA}
+          trace={traceA}
+          onSelectPreset={(nextId) => {
+            const preset = lab.presets.find((p) => p.id === nextId);
+            if (!preset) return;
+            const nextParams = sanitizeLabParams(slug, preset.params);
+            setPresetAId(nextId);
+            setDraftA(nextParams);
+            saveComparisonSlot(slug, "slotA", nextParams);
+          }}
+          onChangeParam={(k, v) => {
+            const nextParams = sanitizeLabParams(slug, { ...(draftA ?? paramsA), [k]: v });
+            setPresetAId("");
+            setDraftA(nextParams);
+            saveComparisonSlot(slug, "slotA", nextParams);
+          }}
+        />
 
-        <section
-          aria-label="Configuration B"
-          className="space-y-3 rounded-2xl border border-emerald-400/45 bg-slate-900/90 p-4 shadow-xl"
-        >
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <h2 className="text-base font-bold text-emerald-200">Configuration B (Experiment)</h2>
-            <select
-              aria-label="Load preset into Configuration B"
-              value={presetBId}
-              onChange={(e) => {
-                const nextId = e.target.value;
-                const preset = lab.presets.find((p) => p.id === nextId);
-                if (preset) {
-                  const nextParams = sanitizeLabParams(slug, preset.params);
-                  setPresetBId(nextId);
-                  setDraftB(nextParams);
-                  saveComparisonSlot(slug, "slotB", nextParams);
-                }
-              }}
-              className="rounded-lg border border-slate-500 bg-slate-950 px-2.5 py-1 text-xs font-semibold text-slate-200"
-            >
-              <option value="" disabled className="bg-slate-950 text-slate-400">
-                Load Preset...
-              </option>
-              {lab.presets.map((p) => (
-                <option key={p.id} value={p.id} className="bg-slate-950 text-slate-100">
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-2">
-            {lab.parameters.map((spec) => (
-              <ParameterControl
-                key={`b-${spec.key}`}
-                idPrefix="cmp-b"
-                spec={spec}
-                value={paramsB[spec.key]}
-                allParams={paramsB}
-                onChange={(k, v) => {
-                  const nextParams = sanitizeLabParams(slug, { ...(draftB ?? paramsB), [k]: v });
-                  setPresetBId("");
-                  setDraftB(nextParams);
-                  saveComparisonSlot(slug, "slotB", nextParams);
-                }}
-              />
-            ))}
-          </div>
-          <p className="rounded-xl border border-emerald-400/35 bg-emerald-950/45 p-2.5 text-xs font-semibold text-emerald-100">
-            Outcome B: {traceB.finalOutcomeSummary}
-          </p>
-        </section>
+        <ComparisonSlotPanel
+          slotName="Configuration B (Experiment)"
+          idPrefix="cmp-b"
+          accentClass="border-emerald-400/45"
+          outcomeBoxClass="border-emerald-400/35 bg-emerald-950/45 text-emerald-100"
+          outcomePrefix="Outcome B"
+          lab={lab}
+          presetId={presetBId}
+          params={paramsB}
+          trace={traceB}
+          onSelectPreset={(nextId) => {
+            const preset = lab.presets.find((p) => p.id === nextId);
+            if (!preset) return;
+            const nextParams = sanitizeLabParams(slug, preset.params);
+            setPresetBId(nextId);
+            setDraftB(nextParams);
+            saveComparisonSlot(slug, "slotB", nextParams);
+          }}
+          onChangeParam={(k, v) => {
+            const nextParams = sanitizeLabParams(slug, { ...(draftB ?? paramsB), [k]: v });
+            setPresetBId("");
+            setDraftB(nextParams);
+            saveComparisonSlot(slug, "slotB", nextParams);
+          }}
+        />
       </div>
 
       {/* Causal Comparison Summary & Accessible Table */}

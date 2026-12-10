@@ -57,14 +57,24 @@ describe("Lab Registry, Curricula & Differential Causal Explainer", () => {
     expect(partial.workload).toBe("zigzag-rotations");
     expect(partial.customSearch).toBe(70);
 
+    const sortDef = getLabDefinition("sorting");
+    const searchDef = getLabDefinition("searching");
+    const pathDef = getLabDefinition("pathfinding");
+    const dpDef = getLabDefinition("recursion-dp");
+    const treeDef = getLabDefinition("trees");
+    const cacheDef = getLabDefinition("cache");
+    if (!sortDef || !searchDef || !pathDef || !dpDef || !treeDef || !cacheDef) {
+      throw new Error("Missing lab definition");
+    }
+
     // Verify all 6 interactive challenges pass when configured properly
     expect(
-      getLabDefinition("sorting")!.curriculum.challenge.evaluate(
+      sortDef.curriculum.challenge.evaluate(
         evaluateLabSimulation("sorting", { algorithm: "merge", size: 14, pattern: "reversed" }),
       ).passed,
     ).toBe(true);
     expect(
-      getLabDefinition("searching")!.curriculum.challenge.evaluate(
+      searchDef.curriculum.challenge.evaluate(
         evaluateLabSimulation("searching", {
           algorithm: "binary",
           size: 29,
@@ -74,7 +84,7 @@ describe("Lab Registry, Curricula & Differential Causal Explainer", () => {
       ).passed,
     ).toBe(true);
     expect(
-      getLabDefinition("pathfinding")!.curriculum.challenge.evaluate(
+      pathDef.curriculum.challenge.evaluate(
         evaluateLabSimulation("pathfinding", {
           algorithm: "astar",
           terrain: "weighted-swamp",
@@ -84,7 +94,7 @@ describe("Lab Registry, Curricula & Differential Causal Explainer", () => {
       ).passed,
     ).toBe(true);
     expect(
-      getLabDefinition("recursion-dp")!.curriculum.challenge.evaluate(
+      dpDef.curriculum.challenge.evaluate(
         evaluateLabSimulation("recursion-dp", {
           strategy: "bottom-up-tab",
           problem: "staircase-3step",
@@ -93,7 +103,7 @@ describe("Lab Registry, Curricula & Differential Causal Explainer", () => {
       ).passed,
     ).toBe(true);
     expect(
-      getLabDefinition("trees")!.curriculum.challenge.evaluate(
+      treeDef.curriculum.challenge.evaluate(
         evaluateLabSimulation("trees", {
           mode: "avl-balanced",
           workload: "ascending-sorted",
@@ -102,7 +112,7 @@ describe("Lab Registry, Curricula & Differential Causal Explainer", () => {
       ).passed,
     ).toBe(true);
     expect(
-      getLabDefinition("cache")!.curriculum.challenge.evaluate(
+      cacheDef.curriculum.challenge.evaluate(
         evaluateLabSimulation("cache", {
           policy: "fifo",
           capacity: 4,
@@ -110,6 +120,29 @@ describe("Lab Registry, Curricula & Differential Causal Explainer", () => {
         }),
       ).passed,
     ).toBe(true);
+
+    // Every challenge rejects non-qualifying configurations with actionable diagnostic feedback
+    const failingRuns = [
+      ["sorting", { algorithm: "insertion", size: 10, pattern: "random" }],
+      [
+        "searching",
+        { algorithm: "linear", size: 15, distribution: "skewed", targetMode: "middle" },
+      ],
+      [
+        "pathfinding",
+        { algorithm: "bfs", terrain: "weighted-swamp", allowDiagonal: false, heuristicWeight: 1 },
+      ],
+      ["recursion-dp", { strategy: "naive-recursion", problem: "fibonacci", n: 5 }],
+      ["trees", { mode: "unbalanced-bst", workload: "ascending-sorted", size: 8 }],
+      ["cache", { policy: "lru", capacity: 4, workload: "belady-anomaly" }],
+    ] as const;
+    for (const [slug, params] of failingRuns) {
+      const def = getLabDefinition(slug);
+      if (!def) throw new Error(`Missing lab ${slug}`);
+      const failResult = def.curriculum.challenge.evaluate(evaluateLabSimulation(slug, params));
+      expect(failResult.passed).toBe(false);
+      expect(failResult.feedback.length).toBeGreaterThan(10);
+    }
   });
 
   it("computes baseline, identical, and causal differential explanations cleanly", () => {
@@ -152,7 +185,30 @@ describe("Lab Registry, Curricula & Differential Causal Explainer", () => {
     });
     const cDelta = explainSimulationDelta(c1, c2);
     const hitsMetric = cDelta.metricDeltas.find((m) => m.key === "hits");
-    expect(hitsMetric).toBeDefined();
-    expect(formatMetricDeltaBadge(hitsMetric!).tone).toBe("positive");
+    const hitRateMetric = cDelta.metricDeltas.find((m) => m.key === "hitRatePct");
+    if (!hitsMetric || !hitRateMetric) {
+      throw new Error("Expected hits and hitRatePct deltas");
+    }
+    expect(formatMetricDeltaBadge(hitsMetric).tone).toBe("positive");
+    expect(formatMetricDeltaBadge(hitRateMetric).tone).toBe("positive");
+
+    // Verify neutral polarity on mathematical result/index/pathLength metrics
+    const dpDelta = explainSimulationDelta(
+      evaluateLabSimulation("recursion-dp", {
+        strategy: "bottom-up-tab",
+        problem: "fibonacci",
+        n: 4,
+      }),
+      evaluateLabSimulation("recursion-dp", {
+        strategy: "bottom-up-tab",
+        problem: "fibonacci",
+        n: 6,
+      }),
+    );
+    const finalValMetric = dpDelta.metricDeltas.find((m) => m.key === "finalValue");
+    expect(finalValMetric?.higherIsBetter).toBeNull();
+    if (finalValMetric) {
+      expect(formatMetricDeltaBadge(finalValMetric).tone).toBe("neutral");
+    }
   });
 });

@@ -11,6 +11,25 @@ interface PredictionPanelProps {
   onProceedToExperiment: () => void;
 }
 
+function summarizeActiveSetup(lab: LabDefinition, params: Record<string, unknown>): string[] {
+  const pills: string[] = [];
+  for (const spec of lab.parameters.slice(0, 3)) {
+    const raw = params[spec.key];
+    if (raw === undefined) continue;
+    if (spec.kind === "select") {
+      const label = spec.options.find((o) => o.value === String(raw))?.label ?? String(raw);
+      pills.push(`${spec.label}: ${label}`);
+    } else if (spec.kind === "boolean") {
+      pills.push(`${spec.label}: ${raw ? "On" : "Off"}`);
+    } else if (spec.kind === "range" || spec.kind === "number") {
+      pills.push(`${spec.label}: ${String(raw)}${spec.unit ? ` ${spec.unit}` : ""}`);
+    } else {
+      pills.push(`${spec.label}: ${String(raw)}`);
+    }
+  }
+  return pills;
+}
+
 export function PredictionPanel({
   lab,
   trace,
@@ -22,6 +41,7 @@ export function PredictionPanel({
 
   const actual = lab.curriculum.prediction.evaluateActual(trace);
   const matched = submitted && selectedId === actual.correctOptionId;
+  const setupPills = summarizeActiveSetup(lab, trace.params);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +64,22 @@ export function PredictionPanel({
           <p className="mt-0.5 text-sm text-slate-300">{lab.curriculum.prediction.prompt}</p>
         </div>
       </div>
+
+      {setupPills.length > 0 ? (
+        <div
+          aria-label="Active parameter configuration for prediction"
+          className="mt-2.5 flex flex-wrap gap-1.5"
+        >
+          {setupPills.map((pill) => (
+            <span
+              key={pill}
+              className="rounded-md border border-slate-600 bg-slate-950/85 px-2 py-0.5 font-mono text-[11px] font-semibold text-cyan-200"
+            >
+              {pill}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       <form onSubmit={handleSubmit} className="mt-3 space-y-2.5">
         <fieldset className="space-y-2">
@@ -80,14 +116,14 @@ export function PredictionPanel({
           <button
             type="submit"
             disabled={!selectedId}
-            className="rounded-lg bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300 disabled:opacity-45"
+            className="min-h-10 rounded-lg bg-cyan-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-cyan-300 disabled:opacity-45"
           >
             Check Hypothesis
           </button>
           <button
             type="button"
             onClick={onProceedToExperiment}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3.5 py-2 text-sm font-semibold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3.5 py-2 text-sm font-semibold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
           >
             Go to Experiment
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

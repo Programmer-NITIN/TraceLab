@@ -145,6 +145,7 @@ export function SimulationViewport({
       className="space-y-3 rounded-2xl"
     >
       {/* Live Oscilloscope Visual Stage */}
+      <h2 className="sr-only">Simulation Visualization and Live Telemetry</h2>
       <div className="rounded-2xl border border-slate-600/80 bg-slate-900/95 p-4 shadow-xl">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
           <div className="flex flex-wrap items-center gap-2">

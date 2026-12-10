@@ -13,22 +13,44 @@ import {
 
 export const PROGRESS_STORAGE_KEY = "tracelab_progress_v1";
 const MAX_SAVED_ASSIGNMENTS = 25;
+const MAX_PROGRESS_STORAGE_CHARS = 262_144;
 
 const labEntrySchema = z
   .object({
     predictionCompleted: z.boolean().default(false),
     predictionMatched: z.boolean().default(false),
-    completedStepIds: z.array(z.string().max(48)).max(12).default([]),
+    completedStepIds: z
+      .array(
+        z
+          .string()
+          .max(48)
+          .regex(/^[a-zA-Z0-9_-]+$/),
+      )
+      .max(12)
+      .default([]),
     runsObserved: z.number().int().min(0).max(10000).default(0),
     understandReviewed: z.boolean().default(false),
     quizBestScore: z.number().int().min(0).max(10).default(0),
     quizTotal: z.number().int().min(1).max(10).default(3),
     challengeSolved: z.boolean().default(false),
-    assignmentCompletedIds: z.array(z.string().max(48)).max(50).default([]),
+    assignmentCompletedIds: z
+      .array(
+        z
+          .string()
+          .max(48)
+          .regex(/^[a-zA-Z0-9_-]+$/),
+      )
+      .max(50)
+      .default([]),
     studentNote: z.string().max(1500).default(""),
-    lastUpdatedAt: z.string().max(40).default(""),
+    lastUpdatedAt: z
+      .string()
+      .max(40)
+      .refine((v) => v === "" || !Number.isNaN(Date.parse(v)), "Invalid timestamp")
+      .default(""),
   })
-  .strict();
+  .strict()
+  .refine((entry) => entry.quizBestScore <= entry.quizTotal, "Best quiz score exceeds total.");
 
 function defaultLabEntry(): LabProgressEntry {
   return {
@@ -81,7 +103,7 @@ const rawProgressSchema = z
 
 export function parseProgressPayload(raw: string | null): TraceLabProgress {
   const base = createDefaultProgress();
-  if (!raw || raw.length > 65536) {
+  if (!raw || raw.length > MAX_PROGRESS_STORAGE_CHARS) {
     return base;
   }
   try {
@@ -191,10 +213,22 @@ export function getServerProgressSnapshot(): TraceLabProgress {
 function saveProgress(next: TraceLabProgress): void {
   if (typeof window === "undefined") return;
   try {
-    const serialized = JSON.stringify(next);
+    let payload = next;
+    let serialized = JSON.stringify(payload);
+    // Prevent exceeding the parser cap when many teacher assignments + notes accumulate
+    while (serialized.length > MAX_PROGRESS_STORAGE_CHARS && payload.savedAssignments.length > 0) {
+      payload = {
+        ...payload,
+        savedAssignments: payload.savedAssignments.slice(0, payload.savedAssignments.length - 1),
+      };
+      serialized = JSON.stringify(payload);
+    }
+    if (serialized.length > MAX_PROGRESS_STORAGE_CHARS) {
+      return;
+    }
     window.localStorage.setItem(PROGRESS_STORAGE_KEY, serialized);
     cachedRaw = serialized;
-    cachedSnapshot = next;
+    cachedSnapshot = payload;
     for (const listener of listeners) {
       listener();
     }

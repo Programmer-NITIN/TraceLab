@@ -161,27 +161,19 @@ export function checkMentorRateLimits(
   const perFingerprintLimit = 40;
   const missingUaLimit = 10;
 
-  const identity = resolveClientIdentity(headers, env);
-  let clientDecision: RateLimitDecision;
-  if (identity.kind === "ip") {
-    clientDecision = limiter.check(identity.key, perIpLimit, windowMs, now);
-  } else {
-    const fp = fingerprintDirectClient(headers);
-    clientDecision = fp
-      ? limiter.check(fp, perFingerprintLimit, windowMs, now)
-      : limiter.check(ANON_MISSING_UA_KEY, missingUaLimit, windowMs, now);
-  }
-
-  if (!clientDecision.allowed) {
-    return clientDecision;
-  }
-
   const globalCheck = burstLimiter.check(GLOBAL_BURST_KEY, globalLimit, windowMs, now);
   if (!globalCheck.allowed) {
     return globalCheck;
   }
 
-  return clientDecision;
+  const identity = resolveClientIdentity(headers, env);
+  if (identity.kind === "ip") {
+    return limiter.check(identity.key, perIpLimit, windowMs, now);
+  }
+  const fp = fingerprintDirectClient(headers);
+  return fp
+    ? limiter.check(fp, perFingerprintLimit, windowMs, now)
+    : limiter.check(ANON_MISSING_UA_KEY, missingUaLimit, windowMs, now);
 }
 
 /**
@@ -190,6 +182,7 @@ export function checkMentorRateLimits(
 export function isTrustedWriteOrigin(
   headers: Headers,
   env: Record<string, string | undefined> = process.env,
+  requestUrl?: string,
 ): boolean {
   const fetchSite = headers.get("sec-fetch-site")?.toLowerCase();
   if (fetchSite === "cross-site") {
@@ -234,7 +227,16 @@ export function isTrustedWriteOrigin(
     const forwardedProto = trustProxy
       ? headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase()
       : undefined;
-    if (forwardedProto === "https" && parsedOrigin.protocol !== "https:") {
+    let urlProto: string | undefined;
+    if (requestUrl) {
+      try {
+        urlProto = new URL(requestUrl).protocol.replace(":", "").toLowerCase();
+      } catch {
+        urlProto = undefined;
+      }
+    }
+    const effectiveProto = forwardedProto ?? urlProto;
+    if (effectiveProto === "https" && parsedOrigin.protocol !== "https:") {
       return false;
     }
     return true;

@@ -51,8 +51,7 @@ pre,
     box-shadow: 0 12px 32px -12px rgba(2, 6, 23, 0.75);
     transition:
       transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 180ms ease,
-      box-shadow 180ms ease;
+      border-color 180ms ease;
   }
 
   .workbench-card:hover {
@@ -94,11 +93,11 @@ input[type="range"] {
   box-shadow: 0 0 0 4px #020617;
 }
 
-/* GPU-composited Midnight Workbench micro-animations */
+/* GPU-composited Midnight Workbench micro-animations (full opacity preserves WCAG AA contrast from frame 0) */
 @keyframes mw-fade-up {
   from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    opacity: 1;
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -108,8 +107,8 @@ input[type="range"] {
 
 @keyframes mw-panel-in {
   from {
-    opacity: 0;
-    transform: scale(0.988);
+    opacity: 1;
+    transform: scale(0.99);
   }
   to {
     opacity: 1;
@@ -119,8 +118,8 @@ input[type="range"] {
 
 @keyframes mw-drawer-in {
   from {
-    opacity: 0;
-    transform: translate3d(28px, 0, 0);
+    opacity: 1;
+    transform: translate3d(24px, 0, 0);
   }
   to {
     opacity: 1;
@@ -129,8 +128,12 @@ input[type="range"] {
 }
 
 @keyframes mw-dash-flow {
-  to {
-    stroke-dashoffset: -24;
+  0%,
+  100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
   }
 }
 

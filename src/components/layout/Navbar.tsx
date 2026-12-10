@@ -34,6 +34,10 @@ const ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
   { value: "self-learner", label: "Self-Learner" },
 ];
 
+function parseUserRole(raw: string): UserRole {
+  return ROLE_OPTIONS.find((opt) => opt.value === raw)?.value ?? "student";
+}
+
 function isPathActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/" || pathname.startsWith("/labs/");
   return pathname.startsWith(href);
@@ -102,7 +106,7 @@ export function Navbar({ mobileOpen, onOpenMobile, mobileButtonRef }: NavbarProp
               id="header-role-select"
               value={progress.role}
               onChange={(e) =>
-                updateProfilePreferences(e.target.value as UserRole, progress.displayName)
+                updateProfilePreferences(parseUserRole(e.target.value), progress.displayName)
               }
               className="rounded-lg border border-slate-500 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-400"
             >
@@ -130,7 +134,7 @@ export function Navbar({ mobileOpen, onOpenMobile, mobileButtonRef }: NavbarProp
             aria-expanded={mobileOpen}
             aria-controls={mobileOpen ? "mobile-nav-drawer" : undefined}
             aria-label="Open navigation menu"
-            className="inline-flex items-center justify-center rounded-lg border border-slate-500 bg-slate-900 p-2 text-slate-200 hover:border-cyan-400/70 hover:text-white lg:hidden"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-500 bg-slate-900 p-2 text-slate-200 hover:border-cyan-400/70 hover:text-white lg:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -207,13 +211,13 @@ export function MobileNavDrawer({ isOpen, onClose, returnFocusRef }: MobileNavDr
             type="button"
             onClick={handleClose}
             aria-label="Close navigation menu"
-            className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-4 flex flex-col gap-1.5">
+        <nav aria-label="Mobile navigation links" className="mt-4 flex flex-col gap-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isPathActive(pathname, item.href);
@@ -234,7 +238,7 @@ export function MobileNavDrawer({ isOpen, onClose, returnFocusRef }: MobileNavDr
               </Link>
             );
           })}
-        </div>
+        </nav>
 
         <div className="mt-6 border-t border-slate-800 pt-4">
           <label
@@ -247,7 +251,7 @@ export function MobileNavDrawer({ isOpen, onClose, returnFocusRef }: MobileNavDr
             id="mobile-role-select"
             value={progress.role}
             onChange={(e) =>
-              updateProfilePreferences(e.target.value as UserRole, progress.displayName)
+              updateProfilePreferences(parseUserRole(e.target.value), progress.displayName)
             }
             className="mt-1.5 w-full rounded-lg border border-slate-500 bg-slate-950 px-3 py-2 text-sm font-semibold text-slate-100"
           >

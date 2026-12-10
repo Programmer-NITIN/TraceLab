@@ -21,7 +21,8 @@ import {
   decodeParamsToken,
   encodeParamsToken,
 } from "@/lib/assignments/codec";
-import { coordKey, getTerrainTopology, pathfindingParamsSchema } from "@/lib/cs/pathfinding";
+import { coordKey, getTerrainTopology } from "@/lib/cs/pathfinding/engine";
+import { pathfindingParamsSchema } from "@/lib/cs/pathfinding/schema";
 import { evaluateLabSimulation, getLabDefinition, sanitizeLabParams } from "@/lib/labs/registry";
 import { explainSimulationDelta } from "@/lib/learning/explainDelta";
 import {
@@ -57,6 +58,20 @@ function parseStage(raw?: string): LabStage {
   return "predict";
 }
 
+function getCustomListKey(slug: LabSlug): string | null {
+  switch (slug) {
+    case "sorting":
+    case "searching":
+      return "customArray";
+    case "trees":
+      return "customSequence";
+    case "cache":
+      return "customStream";
+    default:
+      return null;
+  }
+}
+
 export function LabWorkspaceShell({
   slug,
   initialStageParam,
@@ -85,11 +100,15 @@ export function LabWorkspaceShell({
   const [stage, setStage] = useState<LabStage>(() => parseStage(initialStageParam));
   const [params, setParams] = useState<Record<string, unknown>>(initialParams);
   const [previousParams, setPreviousParams] = useState<Record<string, unknown> | null>(null);
+  const [previousTrace, setPreviousTrace] = useState<ReturnType<
+    typeof evaluateLabSimulation
+  > | null>(null);
   const [unlockedParamsSignature, setUnlockedParamsSignature] = useState<string | null>(null);
   const [copiedMsg, setCopiedMsg] = useState<string | null>(null);
 
   const paramsRef = useRef(params);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestTraceRef = useRef<ReturnType<typeof evaluateLabSimulation> | null>(null);
 
   useEffect(() => {
     paramsRef.current = params;
@@ -103,24 +122,39 @@ export function LabWorkspaceShell({
 
   const progress = useLabProgress();
   const labProgress = progress.labs[slug];
-  const { setActiveLabMeta, setActiveStepIndex, openMentor } = useMentor();
+  const { setActiveLabMeta, clearActiveLabMeta, setActiveStepIndex, openMentor } = useMentor();
+
+  useEffect(() => {
+    return () => {
+      clearActiveLabMeta();
+    };
+  }, [clearActiveLabMeta]);
 
   const trace = useMemo(() => evaluateLabSimulation(slug, params), [slug, params]);
+
+  useEffect(() => {
+    latestTraceRef.current = trace;
+  }, [trace]);
+
   const paramsSignature = useMemo(() => JSON.stringify(trace.params), [trace.params]);
   const isPredictionLocked = stage === "predict" && unlockedParamsSignature !== paramsSignature;
-  const previousTrace = useMemo(
-    () => (previousParams ? evaluateLabSimulation(slug, previousParams) : null),
-    [slug, previousParams],
-  );
-  const delta = useMemo(() => explainSimulationDelta(previousTrace, trace), [previousTrace, trace]);
+
+  // Compute causal delta lazily only when viewing Understand tab without re-evaluating prior run
+  const delta = useMemo(() => {
+    if (stage !== "understand") {
+      return explainSimulationDelta(null, trace);
+    }
+    return explainSimulationDelta(previousTrace, trace);
+  }, [previousTrace, stage, trace]);
 
   useEffect(() => {
     setActiveLabMeta({
       slug,
       params,
       previousParams: previousParams ?? undefined,
+      predictionLocked: isPredictionLocked,
     });
-  }, [slug, params, previousParams, setActiveLabMeta]);
+  }, [slug, params, previousParams, isPredictionLocked, setActiveLabMeta]);
 
   useEffect(() => {
     if (stage === "understand") {
@@ -138,6 +172,7 @@ export function LabWorkspaceShell({
       const prev = paramsRef.current;
       const sanitized = sanitizeLabParams(slug, nextRaw);
       paramsRef.current = sanitized;
+      setPreviousTrace(latestTraceRef.current);
       setPreviousParams(prev);
       setParams(sanitized);
     },
@@ -237,7 +272,22 @@ export function LabWorkspaceShell({
     [paramsSignature, slug],
   );
 
-  const handleProceedToExperiment = useCallback(() => setStage("experiment"), []);
+  const handleProceedToExperiment = useCallback(() => {
+    setStage("experiment");
+    requestAnimationFrame(() => document.getElementById("panel-experiment")?.focus());
+  }, []);
+
+  const handleToggleStep = useCallback((stepId: string) => toggleGuidedStep(slug, stepId), [slug]);
+  const handleSaveNote = useCallback((note: string) => saveStudentNote(slug, note), [slug]);
+  const handleQuizScored = useCallback(
+    (score: number, total: number) => recordQuizScore(slug, score, total),
+    [slug],
+  );
+  const handleChallengeSolved = useCallback(() => recordChallengeSolved(slug), [slug]);
+  const handleAssignmentDone = useCallback(
+    (id: string) => recordAssignmentCompleted(slug, id),
+    [slug],
+  );
 
   const completedStages = useMemo<Partial<Record<LabStage, boolean>>>(
     () => ({
@@ -258,16 +308,7 @@ export function LabWorkspaceShell({
 
   if (!lab) return null;
 
-  const customListParamKey =
-    slug === "sorting"
-      ? "customArray"
-      : slug === "searching"
-        ? "customArray"
-        : slug === "trees"
-          ? "customSequence"
-          : slug === "cache"
-            ? "customStream"
-            : null;
+  const customListParamKey = getCustomListKey(slug);
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
@@ -297,7 +338,7 @@ export function LabWorkspaceShell({
           <button
             type="button"
             onClick={() => void handleCopyShareLink()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
           >
             {copiedMsg ? (
               <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
@@ -306,11 +347,16 @@ export function LabWorkspaceShell({
             )}
             {copiedMsg ?? "Share Setup"}
           </button>
+          {copiedMsg ? (
+            <span role="status" aria-live="polite" className="sr-only">
+              {copiedMsg}
+            </span>
+          ) : null}
 
           <button
             type="button"
             onClick={handleExportLabReport}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export Report
@@ -319,7 +365,7 @@ export function LabWorkspaceShell({
           <Link
             href={`/compare?slug=${lab.slug}`}
             onClick={() => saveComparisonSlot(lab.slug, "slotA", params)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-500 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 hover:border-cyan-400/70 hover:bg-slate-700"
           >
             <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
             Compare A vs B
@@ -328,7 +374,7 @@ export function LabWorkspaceShell({
           <button
             type="button"
             onClick={(e) => openMentor(e.currentTarget)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-sm shadow-cyan-500/20 hover:bg-cyan-300"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 shadow-sm shadow-cyan-500/20 hover:bg-cyan-300"
           >
             <Bot className="h-3.5 w-3.5" aria-hidden="true" />
             Ask CS Mentor
@@ -350,7 +396,7 @@ export function LabWorkspaceShell({
           <button
             type="button"
             onClick={handleExportLabReport}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-indigo-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-indigo-300"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-indigo-400 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-indigo-300"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Export Completion Receipt
@@ -379,7 +425,7 @@ export function LabWorkspaceShell({
       {/* 5-Stage Guided Navigation */}
       <StageStepper activeStage={stage} onChange={setStage} completedStages={completedStages} />
 
-      {/* Natural DOM & Visual Left-to-Right Order (Viewport first on Mobile AND Left on Desktop!) */}
+      {/* Natural DOM & Visual Left-to-Right Order */}
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-8">
           <SimulationViewport
@@ -410,9 +456,9 @@ export function LabWorkspaceShell({
             <GuidedStepsPanel
               lab={lab}
               completedStepIds={labProgress.completedStepIds}
-              onToggleStep={(stepId) => toggleGuidedStep(lab.slug, stepId)}
+              onToggleStep={handleToggleStep}
               studentNote={labProgress.studentNote}
-              onSaveNote={(note) => saveStudentNote(lab.slug, note)}
+              onSaveNote={handleSaveNote}
               customGoal={assignment?.labSlug === lab.slug ? assignment.goal : undefined}
               customSteps={assignment?.labSlug === lab.slug ? assignment.guidedSteps : undefined}
               customExplorationPrompt={
@@ -438,9 +484,9 @@ export function LabWorkspaceShell({
               trace={trace}
               paramsSignature={paramsSignature}
               assignment={assignment?.labSlug === lab.slug ? assignment : null}
-              onQuizScored={(score, total) => recordQuizScore(lab.slug, score, total)}
-              onChallengeSolved={() => recordChallengeSolved(lab.slug)}
-              onAssignmentCompleted={(id) => recordAssignmentCompleted(lab.slug, id)}
+              onQuizScored={handleQuizScored}
+              onChallengeSolved={handleChallengeSolved}
+              onAssignmentCompleted={handleAssignmentDone}
             />
           ) : null}
         </div>
@@ -454,7 +500,7 @@ export function LabWorkspaceShell({
                 type="button"
                 onClick={() => handleApplyPreset(lab.defaultParams)}
                 disabled={lockedSet.size > 0}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-500 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-cyan-400/70 hover:text-white disabled:opacity-40"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-500 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-cyan-400/70 hover:text-white disabled:opacity-40"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 Reset Defaults

@@ -74,7 +74,7 @@ const ChartStaticLayers = memo(function ChartStaticLayers({
 }: StaticLayersProps) {
   const toSvgX = (x: number) => PAD_LEFT + (x / maxX) * PLOT_W;
   const toSvgY = (y: number) => PAD_TOP + PLOT_H - (y / maxY) * PLOT_H;
-  const yTicks = [0, 0.5, 1].map((ratio) => Math.round(ratio * maxY));
+  const yTicks = Array.from(new Set([0, 0.5, 1].map((ratio) => Math.round(ratio * maxY))));
 
   return (
     <>
@@ -175,17 +175,28 @@ export const LineChart = memo(function LineChart({
 
   const { maxX, maxY, summaryText } = useMemo(() => {
     const allPoints = series.flatMap((s) => s.points);
+    const activeSummary =
+      activeX !== undefined
+        ? series
+            .map((s) => `${s.label}@${activeX}: ${findNearestPoint(s.points, activeX).y}`)
+            .join(", ")
+        : "";
     return {
       maxX: Math.max(1, ...allPoints.map((p) => p.x)),
       maxY: Math.max(1, ...allPoints.map((p) => p.y)),
-      summaryText: series
-        .map((s) => {
-          const lastPt = s.points[s.points.length - 1];
-          return `${s.label}: final ${lastPt?.y ?? 0}`;
-        })
-        .join("; "),
+      summaryText: [
+        series
+          .map((s) => {
+            const lastPt = s.points[s.points.length - 1];
+            return `${s.label}: final ${lastPt?.y ?? 0}`;
+          })
+          .join("; "),
+        activeSummary ? `Current step (${activeSummary})` : "",
+      ]
+        .filter(Boolean)
+        .join(" | "),
     };
-  }, [series]);
+  }, [activeX, series]);
 
   const toSvgX = (x: number) => PAD_LEFT + (x / maxX) * PLOT_W;
   const toSvgY = (y: number) => PAD_TOP + PLOT_H - (y / maxY) * PLOT_H;

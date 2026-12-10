@@ -62,6 +62,12 @@ describe("Visualizers, Workspaces & Secondary Views", () => {
     await user.click(screen.getByRole("button", { name: /Open navigation menu/i }));
     expect(screen.getByRole("dialog", { name: /Mobile navigation/i })).toBeInTheDocument();
     await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: /Mobile navigation/i })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: /Open navigation menu/i }),
+      ),
+    );
 
     await user.click(screen.getByRole("button", { name: /^Ask CS Mentor$/i }));
     const mentorDialog = await screen.findByRole("dialog", { name: /CS Lab Mentor/i });
@@ -72,7 +78,8 @@ describe("Visualizers, Workspaces & Secondary Views", () => {
 
   it("renders GuidedStepsPanel, UnderstandPanel, ComparisonViewClient, TeacherStudioClient, ChallengesHub, and ProgressDashboard", async () => {
     const user = userEvent.setup();
-    const lab = getLabDefinition("cache")!;
+    const lab = getLabDefinition("cache");
+    if (!lab) throw new Error("Missing cache lab");
     const t1 = evaluateLabSimulation("cache", {
       policy: "fifo",
       capacity: 3,

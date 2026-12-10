@@ -100,7 +100,7 @@ export function usePlaybackController(
         cancelAnimationFrame(rafId);
       }
     };
-  }, [prefersReducedMotion, speed, status]);
+  }, [speed, status]);
 
   const play = useCallback(() => {
     if (maxStepRef.current === 0) {

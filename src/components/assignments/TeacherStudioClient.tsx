@@ -123,6 +123,7 @@ export function TeacherStudioClient() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [startStage, setStartStage] = useState<"predict" | "experiment">("experiment");
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -200,7 +201,7 @@ export function TeacherStudioClient() {
 
   const handleCopyShareLink = async (assignment: TeacherAssignment, token: string) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
-    const url = `${origin}/labs/${assignment.labSlug}?stage=experiment&assignment=${token}`;
+    const url = `${origin}/labs/${assignment.labSlug}?stage=${startStage}&assignment=${token}`;
     const ok = await copyToClipboard(url);
     if (ok) {
       setCopiedId(assignment.id);
@@ -308,10 +309,32 @@ export function TeacherStudioClient() {
             ) : null}
           </form>
 
+          <div className="rounded-xl border border-slate-700/80 bg-slate-950/75 p-3">
+            <label htmlFor="assignment-start-stage" className="block text-xs font-bold text-white">
+              Student Starting Stage (Share Links)
+            </label>
+            <select
+              id="assignment-start-stage"
+              value={startStage}
+              onChange={(e) =>
+                setStartStage(e.target.value === "predict" ? "predict" : "experiment")
+              }
+              className="mt-1.5 w-full rounded-lg border border-slate-500 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-100"
+            >
+              <option value="experiment" className="bg-slate-950 text-slate-100">
+                Stage 2: Experiment (Immediate Trace Access)
+              </option>
+              <option value="predict" className="bg-slate-950 text-slate-100">
+                Stage 1: Predict (Require Hypothesis Shield First)
+              </option>
+            </select>
+          </div>
+
           <AssignmentLibraryList
             assignments={allAssignments}
             savedIds={savedIds}
             copiedId={copiedId}
+            startStage={startStage}
             onCopyLink={(a, tok) => void handleCopyShareLink(a, tok)}
             onDelete={deleteTeacherAssignment}
           />

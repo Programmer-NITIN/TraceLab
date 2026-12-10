@@ -44,6 +44,10 @@ describe("API Routes & Security Proxy (/api/health, /api/mentor, proxy.ts)", () 
     expect(csp2).toContain("upgrade-insecure-requests");
     expect(resHttps.headers.get("strict-transport-security")).toContain("max-age=63072000");
     expect(csp1).not.toEqual(csp2);
+
+    const apiHttps = proxy(new NextRequest("https://tracelab.example/api/mentor"));
+    expect(apiHttps.headers.get("content-security-policy")).toContain("default-src 'none'");
+    expect(apiHttps.headers.get("strict-transport-security")).toContain("max-age=63072000");
   });
 
   it("GET /api/health returns healthy service status without disclosing env capabilities", async () => {
@@ -222,5 +226,56 @@ describe("API Routes & Security Proxy (/api/health, /api/mentor, proxy.ts)", () 
     );
     expect(blocked.status).toBe(429);
     expect(blocked.headers.get("retry-after")).toBeTruthy();
+
+    // Stage 1 Hypothesis Shield withholds grounded outcome metrics & trace step leaks
+    const shieldRes = await handleMentorPost(
+      makeRequest({
+        slug: "cache",
+        params: { policy: "fifo", capacity: 4, workload: "belady-anomaly" },
+        stepIndex: 12,
+        mode: "explain-step",
+        predictionLocked: true,
+      }),
+      { rateLimiter: limiter, burstLimiter: burst, env: {} },
+    );
+    expect(shieldRes.status).toBe(200);
+    const shieldJson = (await shieldRes.json()) as {
+      reply: string;
+      groundedMetrics: Record<string, unknown>;
+      stepIndex: number;
+    };
+    expect(shieldJson.groundedMetrics).toEqual({});
+    expect(shieldJson.stepIndex).toBe(0);
+    expect(shieldJson.reply).toContain("Hypothesis Shield");
+
+    // Declared Content-Length > 8 KB & Gemini error graceful fallback
+    const oversizedHeaderRes = await handleMentorPost(
+      makeRequest(
+        { slug: "sorting", params: {}, mode: "hint" },
+        { "content-type": "application/json", "content-length": "9000" },
+      ),
+      { rateLimiter: limiter, burstLimiter: burst, env: {} },
+    );
+    expect(oversizedHeaderRes.status).toBe(413);
+
+    const geminiErrFallback = await handleMentorPost(
+      makeRequest({
+        slug: "sorting",
+        params: {},
+        mode: "custom-question",
+        question: "Space bound?",
+      }),
+      {
+        rateLimiter: limiter,
+        burstLimiter: burst,
+        env: { GEMINI_API_KEY: "test-secret" },
+        runGemini: async () => {
+          throw new Error("Upstream timeout");
+        },
+      },
+    );
+    const fallbackJson = (await geminiErrFallback.json()) as { source: string; reply: string };
+    expect(fallbackJson.source).toBe("deterministic");
+    expect(fallbackJson.reply).toContain("Auxiliary Space");
   });
 });

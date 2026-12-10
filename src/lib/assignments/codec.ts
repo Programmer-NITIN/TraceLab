@@ -118,7 +118,8 @@ export function decodeAssignmentToken(token: string): TeacherAssignment | null {
 
 export function encodeParamsToken(slug: LabSlug, params: Record<string, unknown>): string {
   const clean = sanitizeLabParams(slug, sanitizePlainRecord(params));
-  return toBase64Url(JSON.stringify(clean));
+  const encoded = toBase64Url(JSON.stringify(clean));
+  return encoded.length <= MAX_TOKEN_LENGTH ? encoded : "";
 }
 
 export function decodeParamsToken(slug: LabSlug, token: string): Record<string, unknown> | null {
@@ -126,6 +127,9 @@ export function decodeParamsToken(slug: LabSlug, token: string): Record<string, 
   if (!decoded) return null;
   try {
     const raw: unknown = JSON.parse(decoded);
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+      return null;
+    }
     return sanitizeLabParams(slug, sanitizePlainRecord(raw));
   } catch {
     return null;

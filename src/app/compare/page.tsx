@@ -15,6 +15,7 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
   const query = await searchParams;
   return (
     <ComparisonViewClient
+      key={`${query.slug ?? ""}:${query.a ?? ""}:${query.b ?? ""}`}
       initialSlug={query.slug}
       initialAToken={query.a}
       initialBToken={query.b}

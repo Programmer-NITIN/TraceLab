@@ -26,9 +26,9 @@ describe("CPU Cache & Page Replacement Engine", () => {
       workload: "custom",
       customStream: "1, 2, 3, 1, 4, 2, 5, 1",
     });
-    expect(customCache.summaryMetrics.find((m) => m.key === "optimalMisses")?.value).toContain(
-      "faults",
-    );
+    const optMetric = customCache.summaryMetrics.find((m) => m.key === "optimalMisses");
+    expect(typeof optMetric?.value).toBe("number");
+    expect(optMetric?.unit).toBe("faults");
   });
 
   it("proves LRU and Optimal obey stack monotonicity without anomaly", () => {

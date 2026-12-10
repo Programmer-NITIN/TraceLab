@@ -8,7 +8,9 @@ function getFinalArray(trace: ReturnType<typeof runSortingSimulation>): number[]
 
 function isNonDecreasing(arr: number[]): boolean {
   for (let i = 1; i < arr.length; i++) {
-    if (arr[i]! < arr[i - 1]!) return false;
+    const curr = arr[i];
+    const prev = arr[i - 1];
+    if (curr !== undefined && prev !== undefined && curr < prev) return false;
   }
   return true;
 }

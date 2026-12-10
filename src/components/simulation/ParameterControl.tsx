@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { useState } from "react";
+import { memo, useEffect, useState } from "react";
 import type { ParameterSpec } from "@/types/lab";
 
 interface ParameterControlProps {
@@ -14,7 +14,7 @@ interface ParameterControlProps {
   onChange: (key: string, nextValue: unknown) => void;
 }
 
-export function ParameterControl({
+export const ParameterControl = memo(function ParameterControl({
   spec,
   value,
   allParams,
@@ -25,6 +25,16 @@ export function ParameterControl({
 }: ParameterControlProps) {
   const [numberDraft, setNumberDraft] = useState<string | null>(null);
   const [numberError, setNumberError] = useState<string | null>(null);
+
+  const committedNumber = Number(value ?? spec.defaultValue);
+
+  useEffect(() => {
+    setNumberDraft((prev) => {
+      if (prev === null) return null;
+      return Number(prev) === committedNumber ? prev : null;
+    });
+    setNumberError((prev) => (prev === null ? null : null));
+  }, [committedNumber]);
 
   if (spec.visibleWhen) {
     const depVal = String(allParams[spec.visibleWhen.key] ?? "");
@@ -37,7 +47,9 @@ export function ParameterControl({
   }
 
   const inputId = idPrefix ? `${idPrefix}-${spec.key}` : `param-${spec.key}`;
-  const committedNumber = Number(value ?? spec.defaultValue);
+  const descId = `${inputId}-desc`;
+  const describedByNumber = numberError ? `${descId} ${inputId}-num-err` : descId;
+  const describedByText = warningText ? `${descId} ${inputId}-warning` : descId;
 
   return (
     <div className="rounded-xl border border-slate-600/80 bg-slate-950/75 p-3">
@@ -52,13 +64,16 @@ export function ParameterControl({
           </span>
         ) : null}
       </div>
-      <p className="mt-0.5 text-xs text-slate-300">{spec.description}</p>
+      <p id={descId} className="mt-0.5 text-xs text-slate-300">
+        {spec.description}
+      </p>
 
       {spec.kind === "select" ? (
         <select
           id={inputId}
           value={String(value ?? spec.defaultValue)}
           disabled={locked}
+          aria-describedby={descId}
           onChange={(e) => onChange(spec.key, e.target.value)}
           className="mt-2 w-full rounded-lg border border-slate-500 bg-slate-900 px-2.5 py-1.5 text-sm font-medium text-slate-100 disabled:bg-slate-950 disabled:text-slate-400"
         >
@@ -80,7 +95,9 @@ export function ParameterControl({
               max={spec.max}
               step={spec.step}
               disabled={locked}
-              value={Number(value ?? spec.defaultValue)}
+              aria-describedby={descId}
+              aria-valuetext={`${committedNumber}${spec.unit ? ` ${spec.unit}` : ""}`}
+              value={committedNumber}
               onChange={(e) => onChange(spec.key, Number(e.target.value))}
               className="h-2 w-full cursor-pointer accent-cyan-400 disabled:cursor-not-allowed"
             />
@@ -102,7 +119,7 @@ export function ParameterControl({
             step={spec.step}
             disabled={locked}
             aria-invalid={numberError !== null}
-            aria-describedby={numberError ? `${inputId}-num-err` : undefined}
+            aria-describedby={describedByNumber}
             value={numberDraft ?? String(committedNumber)}
             onChange={(e) => {
               const raw = e.target.value;
@@ -139,6 +156,7 @@ export function ParameterControl({
             id={inputId}
             type="checkbox"
             disabled={locked}
+            aria-describedby={descId}
             checked={Boolean(value ?? spec.defaultValue)}
             onChange={(e) => onChange(spec.key, e.target.checked)}
             className="h-4 w-4 rounded border-slate-500 accent-cyan-400"
@@ -156,7 +174,7 @@ export function ParameterControl({
             maxLength={spec.maxLength}
             value={String(value ?? spec.defaultValue)}
             placeholder={spec.placeholder}
-            aria-describedby={warningText ? `${inputId}-warning` : undefined}
+            aria-describedby={describedByText}
             onChange={(e) => onChange(spec.key, e.target.value)}
             className="mt-2 w-full rounded-lg border border-slate-500 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-slate-100 placeholder:text-slate-400 disabled:bg-slate-950 disabled:text-slate-400"
           />
@@ -172,4 +190,4 @@ export function ParameterControl({
       ) : null}
     </div>
   );
-}
+});

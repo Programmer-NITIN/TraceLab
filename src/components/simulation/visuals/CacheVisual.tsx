@@ -39,7 +39,10 @@ export const CacheVisual = memo(function CacheVisual({ state }: { state: CacheFr
                 className={`inline-flex min-w-8 flex-col items-center rounded-md border px-2 py-1 font-mono text-xs font-bold ${cls}`}
               >
                 <span>{page}</span>
-                <span className={`text-[10px] font-semibold ${subCls}`}>#{idx + 1}</span>
+                <span className={`text-[10px] font-semibold ${subCls}`}>
+                  #{idx + 1}
+                  {isCurrent ? (state.outcome === "hit" ? " HIT" : " MISS") : ""}
+                </span>
               </span>
             );
           })}

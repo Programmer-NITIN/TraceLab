@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRightLeft, BookOpenCheck, Lightbulb, ShieldAlert, Sparkles } from "lucide-react";
+import { useRef } from "react";
 import { formatMetricDeltaBadge } from "@/lib/learning/explainDelta";
 import type { DifferentialExplanation, LabDefinition, SimulationTrace } from "@/types/lab";
 
@@ -12,8 +13,11 @@ interface UnderstandPanelProps {
 }
 
 export function UnderstandPanel({ lab, trace, delta, onCompareWithPreset }: UnderstandPanelProps) {
+  const panelRef = useRef<HTMLElement | null>(null);
+
   return (
     <section
+      ref={panelRef}
       id="panel-understand"
       role="tabpanel"
       aria-labelledby="tab-understand"
@@ -40,7 +44,10 @@ export function UnderstandPanel({ lab, trace, delta, onCompareWithPreset }: Unde
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => onCompareWithPreset(preset.params)}
+                  onClick={() => {
+                    onCompareWithPreset(preset.params);
+                    requestAnimationFrame(() => panelRef.current?.focus());
+                  }}
                   className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/40 bg-slate-950 px-2.5 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-400 hover:text-slate-950"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />

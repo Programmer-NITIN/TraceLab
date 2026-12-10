@@ -10,6 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { MentorLanguage, MentorResponse } from "@/lib/ai/schema";
 import { LAB_CATALOG_BY_SLUG } from "@/lib/labs/catalog";
 import type { LabSlug } from "@/types/lab";
 
@@ -22,11 +23,19 @@ export interface ActiveLabContextData {
   params: Record<string, unknown>;
   previousParams?: Record<string, unknown>;
   stepIndex: number;
+  predictionLocked?: boolean;
+}
+
+export interface MentorDrawerDraft {
+  language: MentorLanguage;
+  question: string;
+  result: MentorResponse | null;
+  error: string | null;
 }
 
 interface MentorContextValue {
-  isOpen: boolean;
   setActiveLabMeta: (next: Omit<ActiveLabContextData, "stepIndex">) => void;
+  clearActiveLabMeta: () => void;
   setActiveStepIndex: (stepIndex: number) => void;
   openMentor: (triggerEl?: HTMLElement | null) => void;
   closeMentor: () => void;
@@ -36,6 +45,14 @@ const DEFAULT_ACTIVE_LAB: ActiveLabContextData = {
   slug: "sorting",
   params: {},
   stepIndex: 0,
+  predictionLocked: false,
+};
+
+const DEFAULT_DRAFT: MentorDrawerDraft = {
+  language: "en",
+  question: "",
+  result: null,
+  error: null,
 };
 
 export function getActiveLabShortTitle(slug: LabSlug): string {
@@ -53,14 +70,23 @@ export function MentorProvider({
 }) {
   const activeLabRef = useRef<ActiveLabContextData>(DEFAULT_ACTIVE_LAB);
   const [drawerSnapshot, setDrawerSnapshot] = useState<ActiveLabContextData>(DEFAULT_ACTIVE_LAB);
+  const [drawerDraft, setDrawerDraft] = useState<MentorDrawerDraft>(DEFAULT_DRAFT);
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLElement | null>(null);
 
   const setActiveLabMeta = useCallback((next: Omit<ActiveLabContextData, "stepIndex">) => {
+    const slugChanged = activeLabRef.current.slug !== next.slug;
     activeLabRef.current = {
       ...next,
-      stepIndex: activeLabRef.current.slug === next.slug ? activeLabRef.current.stepIndex : 0,
+      stepIndex: slugChanged ? 0 : activeLabRef.current.stepIndex,
     };
+    if (slugChanged) {
+      setDrawerDraft((prev) => ({ ...prev, result: null, error: null }));
+    }
+  }, []);
+
+  const clearActiveLabMeta = useCallback(() => {
+    activeLabRef.current = DEFAULT_ACTIVE_LAB;
   }, []);
 
   // Mutates ref only — zero React state updates or parent re-renders on 60fps playback ticks!
@@ -94,13 +120,26 @@ export function MentorProvider({
     }
   }, [onModalOpenChange]);
 
+  // Actions context intentionally omits `isOpen` so Navbar and LabWorkspaceShell never re-render when drawer toggles
   const value = useMemo(
-    () => ({ isOpen, setActiveLabMeta, setActiveStepIndex, openMentor, closeMentor }),
-    [isOpen, setActiveLabMeta, setActiveStepIndex, openMentor, closeMentor],
+    () => ({
+      setActiveLabMeta,
+      clearActiveLabMeta,
+      setActiveStepIndex,
+      openMentor,
+      closeMentor,
+    }),
+    [setActiveLabMeta, clearActiveLabMeta, setActiveStepIndex, openMentor, closeMentor],
   );
 
   const modalSlot = isOpen ? (
-    <MentorDrawer activeLab={drawerSnapshot} isOpen={isOpen} onClose={closeMentor} />
+    <MentorDrawer
+      activeLab={drawerSnapshot}
+      draft={drawerDraft}
+      onDraftChange={setDrawerDraft}
+      isOpen={isOpen}
+      onClose={closeMentor}
+    />
   ) : null;
 
   return <MentorContext.Provider value={value}>{children(modalSlot)}</MentorContext.Provider>;

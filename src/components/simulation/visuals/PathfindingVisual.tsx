@@ -174,85 +174,93 @@ export const PathfindingVisual = memo(function PathfindingVisual({
         </div>
 
         <div
-          role="grid"
-          aria-label="Interactive 8 by 10 pathfinding grid"
-          className="space-y-1 rounded-xl border border-slate-500 bg-slate-950 p-2"
+          tabIndex={0}
+          role="region"
+          aria-label="Scrollable interactive pathfinding grid"
+          className="overflow-x-auto rounded-xl border border-slate-500 bg-slate-950 p-2"
         >
-          {Array.from({ length: state.rows }).map((_, r) => (
-            <div key={`row-${r}`} role="row" className="grid grid-cols-10 gap-1">
-              {Array.from({ length: state.cols }).map((__, c) => {
-                const key = `${r},${c}`;
-                const isStart = key === startKey;
-                const isGoal = key === goalKey;
-                const isWall = wallSet.has(key);
-                const weight = state.weights[key] ?? 1;
-                const isCurrent = key === currentKey;
-                const isPath = pathSet.has(key);
-                const isFrontier = frontierSet.has(key);
-                const isVisited = visitedSet.has(key);
-                const isRovingFocused = focusedCoord[0] === r && focusedCoord[1] === c;
+          <div
+            role="grid"
+            aria-label="Interactive 8 by 10 pathfinding grid"
+            className="min-w-[330px] space-y-1"
+          >
+            {Array.from({ length: state.rows }).map((_, r) => (
+              <div key={`row-${r}`} role="row" className="grid grid-cols-10 gap-1">
+                {Array.from({ length: state.cols }).map((__, c) => {
+                  const key = `${r},${c}`;
+                  const isStart = key === startKey;
+                  const isGoal = key === goalKey;
+                  const isWall = wallSet.has(key);
+                  const weight = state.weights[key] ?? 1;
+                  const isCurrent = key === currentKey;
+                  const isPath = pathSet.has(key);
+                  const isFrontier = frontierSet.has(key);
+                  const isVisited = visitedSet.has(key);
+                  const isRovingFocused = focusedCoord[0] === r && focusedCoord[1] === c;
 
-                let bgClass = "bg-slate-900 text-slate-200 border-slate-500 hover:border-slate-300";
-                let glyph = weight > 1 ? `${weight}×` : "";
-                let desc = `row ${r} col ${c}`;
+                  let bgClass =
+                    "bg-slate-900 text-slate-200 border-slate-500 hover:border-slate-300";
+                  let glyph = weight > 1 ? `${weight}×` : "";
+                  let desc = `row ${r} col ${c}`;
 
-                if (isStart) {
-                  bgClass = "bg-cyan-400 text-slate-950 border-cyan-200";
-                  glyph = "S";
-                  desc += " Start";
-                } else if (isGoal) {
-                  bgClass = "bg-emerald-400 text-slate-950 border-emerald-200";
-                  glyph = "G";
-                  desc += " Goal";
-                } else if (isWall) {
-                  bgClass = "bg-slate-950 text-slate-100 border-slate-400";
-                  glyph = "#";
-                  desc += " Wall";
-                } else if (isPath) {
-                  bgClass = "bg-violet-400 text-slate-950 border-violet-200";
-                  glyph = weight > 1 ? "★5" : "★";
-                  desc += " Shortest Path";
-                } else if (isCurrent) {
-                  bgClass = "bg-amber-400 text-slate-950 border-amber-200 ring-2 ring-amber-300";
-                  glyph = "●";
-                  desc += " Current";
-                } else if (isFrontier) {
-                  bgClass = "bg-sky-900 text-sky-100 border-sky-400";
-                  glyph = weight > 1 ? "F5" : "F";
-                  desc += " Frontier";
-                } else if (isVisited) {
-                  bgClass =
-                    weight > 1
-                      ? "bg-amber-950/90 text-amber-200 border-amber-400/75"
-                      : "bg-cyan-950/75 text-cyan-200 border-cyan-500/75";
-                  glyph = weight > 1 ? "5·" : "·";
-                  desc += " Visited";
-                } else if (weight > 1) {
-                  bgClass = "bg-amber-950/60 text-amber-200 border-amber-400/75";
-                  glyph = "5×";
-                  desc += " Cost 5 mud";
-                }
+                  if (isStart) {
+                    bgClass = "bg-cyan-400 text-slate-950 border-cyan-200";
+                    glyph = "S";
+                    desc += " Start";
+                  } else if (isGoal) {
+                    bgClass = "bg-emerald-400 text-slate-950 border-emerald-200";
+                    glyph = "G";
+                    desc += " Goal";
+                  } else if (isWall) {
+                    bgClass = "bg-slate-950 text-slate-100 border-slate-400";
+                    glyph = "#";
+                    desc += " Wall";
+                  } else if (isPath) {
+                    bgClass = "bg-violet-400 text-slate-950 border-violet-200";
+                    glyph = weight > 1 ? "★5" : "★";
+                    desc += " Shortest Path";
+                  } else if (isCurrent) {
+                    bgClass = "bg-amber-400 text-slate-950 border-amber-200 ring-2 ring-amber-300";
+                    glyph = "●";
+                    desc += " Current";
+                  } else if (isFrontier) {
+                    bgClass = "bg-sky-900 text-sky-100 border-sky-400";
+                    glyph = weight > 1 ? "F5" : "F";
+                    desc += " Frontier";
+                  } else if (isVisited) {
+                    bgClass =
+                      weight > 1
+                        ? "bg-amber-950/90 text-amber-200 border-amber-400/75"
+                        : "bg-cyan-950/75 text-cyan-200 border-cyan-500/75";
+                    glyph = weight > 1 ? "5·" : "·";
+                    desc += " Visited";
+                  } else if (weight > 1) {
+                    bgClass = "bg-amber-950/60 text-amber-200 border-amber-400/75";
+                    glyph = "5×";
+                    desc += " Cost 5 mud";
+                  }
 
-                return (
-                  <PathGridCell
-                    key={key}
-                    row={r}
-                    col={c}
-                    cellKey={key}
-                    bgClass={bgClass}
-                    glyph={glyph}
-                    ariaLabel={desc}
-                    isRovingFocused={isRovingFocused}
-                    isActionDisabled={!onToggleCell || isStart || isGoal}
-                    onFocusCoord={handleFocusCoord}
-                    onKeyDownCell={handleCellKeyDown}
-                    onClickCell={handleClickCell}
-                    registerRef={registerRef}
-                  />
-                );
-              })}
-            </div>
-          ))}
+                  return (
+                    <PathGridCell
+                      key={key}
+                      row={r}
+                      col={c}
+                      cellKey={key}
+                      bgClass={bgClass}
+                      glyph={glyph}
+                      ariaLabel={desc}
+                      isRovingFocused={isRovingFocused}
+                      isActionDisabled={!onToggleCell || isStart || isGoal}
+                      onFocusCoord={handleFocusCoord}
+                      onKeyDownCell={handleCellKeyDown}
+                      onClickCell={handleClickCell}
+                      registerRef={registerRef}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -262,9 +270,9 @@ export const PathfindingVisual = memo(function PathfindingVisual({
           <p className="mt-2 text-xs text-slate-300">Queue empty / path finalized.</p>
         ) : (
           <ul className="mt-2 space-y-1">
-            {state.frontierQueue.map((item, idx) => (
+            {state.frontierQueue.map((item) => (
               <li
-                key={`${item.row}-${item.col}-${idx}`}
+                key={`frontier-${item.row}-${item.col}`}
                 className="flex items-center justify-between rounded border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] text-cyan-200"
               >
                 <span>

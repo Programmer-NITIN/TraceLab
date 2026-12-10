@@ -149,10 +149,17 @@ test.describe("TraceLab End-to-End Platform & Security Verification", () => {
     await expect(page.getByText(/1 \/ 6/i)).toBeVisible();
   });
 
-  test("supports interactive Pathfinding painting, Teacher Studio creation, Compare A vs B, Mentor custom Q, and Progress reset", async ({
+  test("supports interactive Pathfinding painting, Teacher Studio creation, Compare A vs B URL roundtrip, Mentor Hypothesis Shield, and Progress reset", async ({
     page,
+    browser,
     isMobile,
   }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
     if (isMobile) {
       await page.goto("/");
       const menuBtn = page.getByRole("button", { name: /Open navigation menu/i });
@@ -163,12 +170,41 @@ test.describe("TraceLab End-to-End Platform & Security Verification", () => {
       await expect(menuBtn).toBeFocused();
     }
 
-    // Pathfinding interactive cell toggle switches to custom terrain
-    await page.goto("/labs/pathfinding");
-    await page.getByRole("button", { name: "row 0 col 0" }).click();
+    // Invalid custom input recovery on Sorting & Trees
+    await page.goto("/labs/sorting?stage=experiment");
+    await page.getByLabel(/Input Distribution/i).selectOption("custom");
+    await page.getByLabel(/Custom Numbers/i).fill("1, 2");
+    await expect(
+      page.getByRole("status").filter({ hasText: /at least 5 integers/i }),
+    ).toBeVisible();
+
+    await page.goto("/labs/trees?stage=experiment");
+    await page.getByLabel(/Insertion Sequence/i).selectOption("custom");
+    await page.getByLabel(/Custom Sequence/i).fill("10, 10, 10");
+    await expect(
+      page.getByRole("status").filter({ hasText: /Duplicate keys were removed/i }),
+    ).toBeVisible();
+
+    // Pathfinding keyboard arrow + Enter wall painting & custom switch (wait for dynamic visualizer chunk hydration)
+    await page.goto("/labs/pathfinding", { waitUntil: "networkidle" });
+    const cellZero = page.getByRole("button", { name: "row 0 col 0" });
+    await cellZero.focus();
+    await expect(cellZero).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByRole("button", { name: "row 0 col 1" })).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(page.getByLabel(/Map & Terrain Preset/i)).toHaveValue("custom");
 
-    // Compare A vs B & reload persistence of edited Slot B
+    // Stage 1 Hypothesis Shield blocks spoiler Mentor modes until predicted
+    await page.getByRole("button", { name: /^Ask CS Mentor$/i }).click();
+    const lockedDialog = page.getByRole("dialog", { name: /CS Lab Mentor/i });
+    await expect(lockedDialog.getByText(/Hypothesis Shield is active/i)).toBeVisible();
+    await expect(
+      lockedDialog.getByRole("button", { name: /Explain Current Step/i }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+
+    // Compare A vs B & persistence reload roundtrip
     await page.goto("/compare?slug=trees");
     await expect(
       page.getByRole("heading", { name: /Side-by-Side Variable Comparator/i }),
@@ -176,30 +212,49 @@ test.describe("TraceLab End-to-End Platform & Security Verification", () => {
     await expect(page.getByRole("table")).toBeVisible();
     await page.getByLabel(/Load preset into Configuration B/i).selectOption("avl-double-rotations");
     await page.reload();
-    await expect(page.getByText(/Outcome B:.*zigzag/i)).toBeVisible();
+    await expect(page.locator("#cmp-b-workload")).toHaveValue("zigzag-rotations");
+    await expect(page.getByText(/Outcome B:/i)).toBeVisible();
 
-    // Teacher Studio: create a brand-new assignment, verify invalid import error, open Student View & solve custom check
+    // Teacher Studio: create a brand-new assignment with a locked param, verify invalid import error, open ACTUAL newly created Student View & check in fresh context
     await page.goto("/assignments");
     await page.getByLabel(/Activity Title/i).fill("Custom Quick Sort Audit");
+    await page.getByRole("checkbox", { name: /Lock Sorting Algorithm for students/i }).check();
     await page.getByRole("button", { name: /Save & Generate Shareable Assignment Link/i }).click();
-    await expect(page.getByRole("status")).toHaveText(/Created "Custom Quick Sort Audit"/i);
+    await expect(page.getByRole("status").first()).toHaveText(/Created "Custom Quick Sort Audit"/i);
 
     await page.getByLabel(/Paste assignment link/i).fill("bad-token!");
     await page.getByRole("button", { name: /^Import$/i }).click();
     await expect(page.locator("main").getByRole("alert")).toHaveText(/Invalid or malformed/i);
 
-    await page
+    const createdCard = page
+      .getByRole("article")
+      .filter({ hasText: "Custom Quick Sort Audit" })
+      .first();
+    const studentHref = await createdCard
       .getByRole("link", { name: /Open Student View/i })
-      .nth(1)
-      .click();
-    await expect(page.getByText(/Teacher Assignment/i)).toBeVisible();
-    await expect(page.getByText("Locked", { exact: true })).toBeVisible();
-    await page.getByRole("tab", { name: /Check/i }).click();
-    await page.getByLabel(/Median-of-Three pivot selection/i).check();
-    await page.getByRole("button", { name: /Verify Assigned Check/i }).click();
-    await expect(page.getByText(/Correct!/i)).toBeVisible();
+      .getAttribute("href");
+    expect(studentHref).toContain("assignment=");
 
-    // Mentor Drawer: custom question + prompt injection guardNote + HI switch + Escape
+    const freshCtx = await browser.newContext();
+    const freshPage = await freshCtx.newPage();
+    await freshPage.goto(studentHref ?? "/");
+    await expect(freshPage.getByText(/Teacher Assignment/i)).toBeVisible();
+    await expect(freshPage.getByText("Locked", { exact: true }).first()).toBeVisible();
+    await freshPage.getByRole("tab", { name: /Check/i }).click();
+    await freshPage.getByLabel(/Input structure \/ algorithm invariant/i).check();
+    await freshPage.getByRole("button", { name: /Verify Assigned Check/i }).click();
+    await expect(freshPage.getByText(/Correct!/i)).toBeVisible();
+    await freshCtx.close();
+
+    // Keyboard playback shortcuts on Stage 2 + Mentor Drawer: prompt injection guardNote + HI switch + Escape
+    await page.goto("/labs/trees?stage=experiment");
+    const region = page.getByRole("region", { name: /Binary Search Trees/i });
+    await region.focus();
+    await page.keyboard.press("BracketRight");
+    await expect(page.getByText(/Step 1 \//i)).toBeVisible();
+    await page.keyboard.press("r");
+    await expect(page.getByText(/Step 0 \//i)).toBeVisible();
+
     const mentorBtn = page.getByRole("button", { name: /^Ask CS Mentor$/i });
     await mentorBtn.click();
     const dialog = page.getByRole("dialog", { name: /CS Lab Mentor/i });
@@ -215,17 +270,24 @@ test.describe("TraceLab End-to-End Platform & Security Verification", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
 
-    // Progress page & confirmed reset
+    // Progress page: Display Name update + confirmed reset
     await page.goto("/progress");
     await expect(
       page.getByRole("heading", { name: /CS Concept Understanding Tracker/i }),
     ).toBeVisible();
+    await page.getByLabel(/Learner Display Name/i).fill("Aarav CS");
+    await page.getByRole("button", { name: /Save Name/i }).click();
+    await expect(page.getByText(/Saved name "Aarav CS"/i)).toBeVisible();
     await page.getByRole("button", { name: /Reset Progress/i }).click();
     await page.getByRole("button", { name: /Yes, Reset/i }).click();
     await expect(page.getByText(/0 \/ 6/i).first()).toBeVisible();
 
-    // Unknown route serves clean 404 recovery page
-    await page.goto("/labs/unknown-subject");
+    // Assert zero console/page errors across all valid interactive workflows
+    expect(errors).toEqual([]);
+
+    // Unknown route serves clean 404 recovery page (404 response status is expected)
+    const notFoundResp = await page.goto("/labs/unknown-subject");
+    expect(notFoundResp?.status()).toBe(404);
     await expect(page.getByText(/Laboratory or Page Not Found/i)).toBeVisible();
   });
 

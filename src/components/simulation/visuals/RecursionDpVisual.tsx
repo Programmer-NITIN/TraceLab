@@ -64,7 +64,7 @@ function layoutCallTree(nodes: readonly CallTreeNode[]): CallTreeLayout {
   }
 
   const maxSlot = Math.max(1, leafSlot - 1);
-  const leafStep = leafSlot > 40 ? 44 : leafSlot > 20 ? 52 : 60;
+  const leafStep = leafSlot > 40 ? 64 : leafSlot > 20 ? 66 : 70;
   const width = Math.max(640, leafSlot * leafStep);
   const height = Math.max(255, maxDepth * 44);
   const innerWidth = width - 84;
@@ -202,7 +202,6 @@ export const RecursionDpVisual = memo(function RecursionDpVisual({
                     stroke={isHit ? "#34d399" : "#64748b"}
                     strokeWidth="1.6"
                     strokeDasharray={isHit ? "4 3" : undefined}
-                    className={isHit ? "animate-mw-dash" : undefined}
                   />
                 );
               })}
@@ -234,6 +233,19 @@ export const RecursionDpVisual = memo(function RecursionDpVisual({
 
                 return (
                   <g key={node.id}>
+                    {isCurrent ? (
+                      <rect
+                        x={x - boxW / 2 - 3}
+                        y={y - 15}
+                        width={boxW + 6}
+                        height="30"
+                        rx="8"
+                        fill="none"
+                        stroke="#67e8f9"
+                        strokeWidth="1.5"
+                        strokeDasharray="3 2"
+                      />
+                    ) : null}
                     <rect
                       x={x - boxW / 2}
                       y={y - 12}

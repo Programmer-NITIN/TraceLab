@@ -2,8 +2,18 @@
 
 import { PlusCircle } from "lucide-react";
 import { ParameterControl } from "@/components/simulation/ParameterControl";
-import { ALL_LABS, getLabDefinition } from "@/lib/labs/registry";
-import type { LabSlug } from "@/types/lab";
+import { ALL_LABS, getLabDefinition, isLabSlug } from "@/lib/labs/registry";
+import type { LabSlug, ParameterSpec } from "@/types/lab";
+
+function isSpecVisible(spec: ParameterSpec, params: Record<string, unknown>): boolean {
+  if (!spec.visibleWhen) return true;
+  const depVal = String(params[spec.visibleWhen.key] ?? "");
+  if (spec.visibleWhen.equals !== undefined && depVal !== spec.visibleWhen.equals) return false;
+  if (spec.visibleWhen.notEquals !== undefined && depVal === spec.visibleWhen.notEquals) {
+    return false;
+  }
+  return true;
+}
 
 export interface BuilderState {
   labSlug: LabSlug;
@@ -141,12 +151,13 @@ export function AssignmentBuilderForm({
           id="asgn-lab"
           value={state.labSlug}
           onChange={(e) => {
-            const nextSlug = e.target.value as LabSlug;
-            const nextLab = getLabDefinition(nextSlug);
+            const raw = e.target.value;
+            if (!isLabSlug(raw)) return;
+            const nextLab = getLabDefinition(raw);
             if (nextLab) {
               dispatch({
                 type: "selectLab",
-                slug: nextSlug,
+                slug: raw,
                 defaultParams: nextLab.defaultParams,
               });
             }
@@ -164,27 +175,29 @@ export function AssignmentBuilderForm({
       <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/75 p-3">
         <p className="text-xs font-bold text-white">Starting Variables &amp; Parameter Locks</p>
         <div className="grid gap-2 sm:grid-cols-2">
-          {lab.parameters.map((spec) => (
-            <div key={spec.key} className="space-y-1">
-              <ParameterControl
-                spec={spec}
-                value={state.presetParams[spec.key]}
-                allParams={state.presetParams}
-                onChange={(k, v) =>
-                  dispatch({ type: "setParam", key: k, value: v, sanitize: sanitizeParams })
-                }
-              />
-              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={state.lockedKeys.includes(spec.key)}
-                  onChange={() => dispatch({ type: "toggleLock", key: spec.key })}
-                  className="h-3.5 w-3.5 accent-indigo-400"
+          {lab.parameters
+            .filter((spec) => isSpecVisible(spec, state.presetParams))
+            .map((spec) => (
+              <div key={spec.key} className="space-y-1">
+                <ParameterControl
+                  spec={spec}
+                  value={state.presetParams[spec.key]}
+                  allParams={state.presetParams}
+                  onChange={(k, v) =>
+                    dispatch({ type: "setParam", key: k, value: v, sanitize: sanitizeParams })
+                  }
                 />
-                Lock {spec.label} for students
-              </label>
-            </div>
-          ))}
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={state.lockedKeys.includes(spec.key)}
+                    onChange={() => dispatch({ type: "toggleLock", key: spec.key })}
+                    className="h-3.5 w-3.5 accent-indigo-400"
+                  />
+                  Lock {spec.label} for students
+                </label>
+              </div>
+            ))}
         </div>
       </div>
 

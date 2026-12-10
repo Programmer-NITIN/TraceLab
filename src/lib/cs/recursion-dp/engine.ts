@@ -107,8 +107,18 @@ export function runRecursionDpSimulation(rawParams: unknown): SimulationTrace {
           totalCalls += 1;
           const label = `dp[${r},${c}]`;
           const id = `tab-${nodeSeq++}`;
-          const tableReads = r > 0 && c > 0 ? 2 : 0;
-          memoMap.set(label, { value: val, hits: tableReads });
+          let tableReads = 0;
+          if (r > 0) {
+            const top = memoMap.get(`dp[${r - 1},${c}]`);
+            if (top) top.hits += 1;
+            tableReads += 1;
+          }
+          if (c > 0) {
+            const left = memoMap.get(`dp[${r},${c - 1}]`);
+            if (left) left.hits += 1;
+            tableReads += 1;
+          }
+          memoMap.set(label, { value: val, hits: 0 });
           cacheHits += tableReads;
           nodes.push({
             id,
@@ -163,9 +173,21 @@ export function runRecursionDpSimulation(rawParams: unknown): SimulationTrace {
         dp.set(i, val);
         totalCalls += 1;
         const label = `dp[${i}]`;
-        const tableReads = params.problem === "fibonacci" ? (i >= 2 ? 2 : 0) : i >= 3 ? 3 : 0;
+        const deps =
+          params.problem === "fibonacci"
+            ? i >= 2
+              ? [i - 1, i - 2]
+              : []
+            : i >= 3
+              ? [i - 1, i - 2, i - 3]
+              : [];
+        for (const depIdx of deps) {
+          const entry = memoMap.get(`dp[${depIdx}]`);
+          if (entry) entry.hits += 1;
+        }
+        const tableReads = deps.length;
         cacheHits += tableReads;
-        memoMap.set(label, { value: val, hits: tableReads });
+        memoMap.set(label, { value: val, hits: 0 });
         const id = `tab-${nodeSeq++}`;
         nodes.push({
           id,

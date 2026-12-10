@@ -2,7 +2,7 @@ import {
   atOr,
   makeChartSeries,
   parseBoundedIntListWithStatus,
-  pushBoundedFrame,
+  pushLazyBoundedFrame,
 } from "@/lib/cs/shared";
 import type {
   CacheFrameState,
@@ -44,26 +44,51 @@ export function buildCacheStream(params: CacheParams): number[] {
 }
 
 /**
- * Single O(m) backward pass precomputing next-use index per page at every reference step.
+ * Precomputes per-page reference indices once in O(m) time/space for fast Optimal lookahead.
  */
-function buildNextUseLookup(stream: readonly number[]): Array<Map<number, number>> {
-  const m = stream.length;
-  const result: Array<Map<number, number>> = Array.from({ length: m }, () => new Map());
-  const nextSeen = new Map<number, number>();
-
-  for (let i = m - 1; i >= 0; i--) {
-    result[i] = new Map(nextSeen);
+function buildNextUseIndex(stream: readonly number[]): Map<number, number[]> {
+  const positions = new Map<number, number[]>();
+  for (let i = 0; i < stream.length; i++) {
     const page = atOr(stream, i, 1);
-    nextSeen.set(page, i);
+    const list = positions.get(page);
+    if (list) {
+      list.push(i);
+    } else {
+      positions.set(page, [i]);
+    }
   }
-  return result;
+  return positions;
+}
+
+function lookupNextUse(
+  positions: Map<number, number[]>,
+  page: number,
+  afterStep: number,
+): number | null {
+  const list = positions.get(page);
+  if (!list) return null;
+  let lo = 0;
+  let hi = list.length - 1;
+  let ans: number | null = null;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const val = list[mid];
+    if (val !== undefined && val > afterStep) {
+      ans = val;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  return ans;
 }
 
 function executeCachePolicy(
   policy: CacheParams["policy"],
   capacity: number,
   stream: readonly number[],
-  nextUseTable: readonly Map<number, number>[],
+  positions: Map<number, number[]>,
+  collectSnapshots = true,
 ): {
   snapshots: Array<{
     page: number | null;
@@ -84,37 +109,37 @@ function executeCachePolicy(
   let hits = 0;
   let misses = 0;
 
-  const getNextUse = (page: number, stepIdx: number): number | null => {
-    return nextUseTable[stepIdx]?.get(page) ?? null;
-  };
-
-  const snapshots: ReturnType<typeof executeCachePolicy>["snapshots"] = [
-    {
-      page: null,
-      index: -1,
-      outcome: "init",
-      evictedPage: null,
-      slots: [],
-      timeline: [],
-      hits: 0,
-      misses: 0,
-      narration: `Initialized ${policy.toUpperCase()} cache with ${capacity} empty frame(s) for ${stream.length} page requests.`,
-    },
-  ];
+  const snapshots: ReturnType<typeof executeCachePolicy>["snapshots"] = collectSnapshots
+    ? [
+        {
+          page: null,
+          index: -1,
+          outcome: "init",
+          evictedPage: null,
+          slots: [],
+          timeline: [],
+          hits: 0,
+          misses: 0,
+          narration: `Initialized ${policy.toUpperCase()} cache with ${capacity} empty frame(s) for ${stream.length} page requests.`,
+        },
+      ]
+    : [];
 
   for (let i = 0; i < stream.length; i++) {
     const page = atOr(stream, i, 1);
     const existing = slots.find((s) => s.page === page);
     let evictedPage: number | null = null;
     let outcome: "hit" | "miss";
-    let narration: string;
+    let narration = "";
 
     if (existing) {
       hits += 1;
       outcome = "hit";
       existing.lastUsedAt = i;
       existing.frequency += 1;
-      narration = `Request #${i + 1} (Page ${page}): CACHE HIT! Updated recency/frequency metadata without eviction.`;
+      if (collectSnapshots) {
+        narration = `Request #${i + 1} (Page ${page}): CACHE HIT! Updated recency/frequency metadata without eviction.`;
+      }
     } else {
       misses += 1;
       outcome = "miss";
@@ -124,9 +149,11 @@ function executeCachePolicy(
           insertedAt: i,
           lastUsedAt: i,
           frequency: 1,
-          nextUse: getNextUse(page, i),
+          nextUse: collectSnapshots ? lookupNextUse(positions, page, i) : null,
         });
-        narration = `Request #${i + 1} (Page ${page}): CACHE MISS — loaded into free frame (${slots.length}/${capacity} used).`;
+        if (collectSnapshots) {
+          narration = `Request #${i + 1} (Page ${page}): CACHE MISS — loaded into free frame (${slots.length}/${capacity} used).`;
+        }
       } else {
         let victimIdx = 0;
         if (policy === "fifo") {
@@ -159,7 +186,7 @@ function executeCachePolicy(
           for (let k = 0; k < slots.length; k++) {
             const slot = slots[k];
             if (!slot) continue;
-            const nu = getNextUse(slot.page, i);
+            const nu = lookupNextUse(positions, slot.page, i);
             if (nu === null) {
               victimIdx = k;
               break;
@@ -176,40 +203,44 @@ function executeCachePolicy(
           insertedAt: i,
           lastUsedAt: i,
           frequency: 1,
-          nextUse: getNextUse(page, i),
+          nextUse: collectSnapshots ? lookupNextUse(positions, page, i) : null,
         };
-        narration = `Request #${i + 1} (Page ${page}): CACHE MISS — ${policy.toUpperCase()} evicted Page ${evictedPage} and loaded Page ${page}.`;
+        if (collectSnapshots) {
+          narration = `Request #${i + 1} (Page ${page}): CACHE MISS — ${policy.toUpperCase()} evicted Page ${evictedPage} and loaded Page ${page}.`;
+        }
       }
     }
 
-    const clonedSlots = slots.map((s) => ({
-      ...s,
-      nextUse: getNextUse(s.page, i),
-    }));
+    if (collectSnapshots) {
+      const clonedSlots = slots.map((s) => ({
+        ...s,
+        nextUse: lookupNextUse(positions, s.page, i),
+      }));
 
-    const framesAfter = Array.from(
-      { length: capacity },
-      (_, idx) => clonedSlots[idx]?.page ?? null,
-    );
-    timeline.push({
-      requestIndex: i,
-      page,
-      outcome,
-      evictedPage,
-      framesAfter,
-    });
+      const framesAfter = Array.from(
+        { length: capacity },
+        (_, idx) => clonedSlots[idx]?.page ?? null,
+      );
+      timeline.push({
+        requestIndex: i,
+        page,
+        outcome,
+        evictedPage,
+        framesAfter,
+      });
 
-    snapshots.push({
-      page,
-      index: i,
-      outcome,
-      evictedPage,
-      slots: clonedSlots,
-      timeline: timeline.map((t) => ({ ...t })),
-      hits,
-      misses,
-      narration,
-    });
+      snapshots.push({
+        page,
+        index: i,
+        outcome,
+        evictedPage,
+        slots: clonedSlots,
+        timeline: timeline.map((t) => ({ ...t })),
+        hits,
+        misses,
+        narration,
+      });
+    }
   }
 
   return { snapshots, hits, misses };
@@ -241,17 +272,18 @@ export function runCacheSimulation(rawParams: unknown): SimulationTrace {
   const params = cacheParamsSchema.parse(rawParams ?? {});
   const built = buildCacheStreamWithStatus(params);
   const stream = built.values;
-  const nextUseTable = buildNextUseLookup(stream);
+  const positions = buildNextUseIndex(stream);
   const { snapshots, hits, misses } = executeCachePolicy(
     params.policy,
     params.capacity,
     stream,
-    nextUseTable,
+    positions,
+    true,
   );
 
   let beladyWarning: string | null = null;
   if (params.policy === "fifo" && params.capacity > CACHE_BOUNDS.capacity.min) {
-    const prevRun = executeCachePolicy("fifo", params.capacity - 1, stream, nextUseTable);
+    const prevRun = executeCachePolicy("fifo", params.capacity - 1, stream, positions, false);
     if (misses > prevRun.misses) {
       beladyWarning = `Belady's Anomaly triggered! FIFO with ${params.capacity} frames caused ${misses} faults, MORE than ${prevRun.misses} faults at ${params.capacity - 1} frames!`;
     }
@@ -270,8 +302,7 @@ export function runCacheSimulation(rawParams: unknown): SimulationTrace {
             ? `Miss (Evict ${snap.evictedPage})`
             : "Cache Miss";
 
-    pushBoundedFrame(
-      frames,
+    pushLazyBoundedFrame(frames, () =>
       makeCacheFrame(
         phaseLabel,
         snap.narration,
@@ -302,7 +333,7 @@ export function runCacheSimulation(rawParams: unknown): SimulationTrace {
   const optimalRun =
     params.policy === "optimal"
       ? { misses }
-      : executeCachePolicy("optimal", params.capacity, stream, nextUseTable);
+      : executeCachePolicy("optimal", params.capacity, stream, positions, false);
 
   const insights: string[] = [];
   if (beladyWarning) {
@@ -375,14 +406,16 @@ export function runCacheSimulation(rawParams: unknown): SimulationTrace {
       {
         key: "hitRatePct",
         label: "Hit Rate",
-        value: `${finalHitRate}%`,
+        value: finalHitRate,
+        unit: "%",
         tone: "primary",
         description: "Percentage of requests satisfied in cache",
       },
       {
         key: "optimalMisses",
         label: "Optimal Floor",
-        value: `${optimalRun.misses} faults`,
+        value: optimalRun.misses,
+        unit: "faults",
         tone: "default",
         description: "Minimum possible misses at this capacity",
       },

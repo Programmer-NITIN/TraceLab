@@ -26,6 +26,7 @@ export const mentorRequestSchema = z
     mode: z.enum(MENTOR_MODES),
     language: z.enum(["en", "hi"]).default("en"),
     question: z.string().trim().max(400).optional(),
+    predictionLocked: z.boolean().default(false),
   })
   .strict();
 

@@ -36,8 +36,10 @@ describe("Pathfinding Simulation Engine", () => {
         expect(path[0]).toBe("1,1");
         expect(path[path.length - 1]).toBe("6,8");
         for (let i = 1; i < path.length; i++) {
-          const [pr = 0, pc = 0] = path[i - 1]!.split(",").map(Number);
-          const [cr = 0, cc = 0] = path[i]!.split(",").map(Number);
+          const prevCell = path[i - 1] ?? "0,0";
+          const currCell = path[i] ?? "0,0";
+          const [pr = 0, pc = 0] = prevCell.split(",").map(Number);
+          const [cr = 0, cc = 0] = currCell.split(",").map(Number);
           expect(Math.abs(pr - cr) + Math.abs(pc - cc)).toBe(1);
         }
       }

@@ -80,13 +80,25 @@ describe("UI Components & Hooks", () => {
     );
 
     const hintButtons = screen.getAllByRole("button", { name: /Show Hint/i });
-    await user.click(hintButtons[0]!);
+    const firstHint = hintButtons[0];
+    if (!firstHint) throw new Error("Expected hint button");
+    await user.click(firstHint);
     expect(screen.getByText(/Hint 1:/i)).toBeInTheDocument();
 
+    // Reveal hints 2 & 3 cleanly without losing focus
+    await user.click(screen.getByRole("button", { name: /Hint 1\/3/i }));
+    await user.click(screen.getByRole("button", { name: /Hint 2\/3/i }));
+    const exhaustedHintBtn = screen.getByRole("button", { name: /Hint 3\/3/i });
+    expect(exhaustedHintBtn).toHaveAttribute("aria-disabled", "true");
+    expect(document.activeElement).toBe(exhaustedHintBtn);
+
     // Answer all 3 sorting quiz questions cleanly
-    await user.click(screen.getAllByLabelText("Insertion Sort")[0]!);
+    const insertionRadios = screen.getAllByLabelText("Insertion Sort");
+    const mergeRadios = screen.getAllByLabelText("Merge Sort");
+    if (!insertionRadios[0] || !mergeRadios[1]) throw new Error("Missing quiz options");
+    await user.click(insertionRadios[0]);
     await user.click(screen.getByLabelText(/splits into size 0/i));
-    await user.click(screen.getAllByLabelText("Merge Sort")[1]!);
+    await user.click(mergeRadios[1]);
     await user.click(screen.getByRole("button", { name: /Submit Knowledge Check/i }));
     expect(onQuizScored).toHaveBeenCalledWith(3, 3);
     expect(screen.getByText(/Score: 3 \/ 3/i)).toBeInTheDocument();
@@ -129,8 +141,9 @@ describe("UI Components & Hooks", () => {
       problem: "fibonacci",
       n: 4,
     });
-    const tabFrame = tabTrace.frames[tabTrace.frames.length - 1]!;
-    if (tabFrame.visualState.kind !== "recursion-dp") throw new Error("unexpected state");
+    const tabFrame = tabTrace.frames[tabTrace.frames.length - 1];
+    if (!tabFrame || tabFrame.visualState.kind !== "recursion-dp")
+      throw new Error("unexpected state");
     render(<RecursionDpVisual state={tabFrame.visualState} />);
     expect(screen.getByText("dp[0]=0")).toBeInTheDocument();
     expect(screen.queryByText(/=0=0/)).not.toBeInTheDocument();
@@ -141,8 +154,9 @@ describe("UI Components & Hooks", () => {
       problem: "fibonacci",
       n: 4,
     });
-    const activeFrame = naiveTrace.frames[1]!;
-    if (activeFrame.visualState.kind !== "recursion-dp") throw new Error("unexpected state");
+    const activeFrame = naiveTrace.frames[1];
+    if (!activeFrame || activeFrame.visualState.kind !== "recursion-dp")
+      throw new Error("unexpected state");
     rerender(<RecursionDpVisual state={activeFrame.visualState} />);
     expect(screen.queryByText(/=null/)).not.toBeInTheDocument();
 
@@ -299,8 +313,9 @@ describe("UI Components & Hooks", () => {
       problem: "grid-paths",
       n: 4,
     });
-    const midFrame = memoTrace.frames[Math.floor(memoTrace.frames.length / 2)]!;
-    if (midFrame.visualState.kind !== "recursion-dp") throw new Error("unexpected state");
+    const midFrame = memoTrace.frames[Math.floor(memoTrace.frames.length / 2)];
+    if (!midFrame || midFrame.visualState.kind !== "recursion-dp")
+      throw new Error("unexpected state");
 
     const { rerender } = render(<RecursionDpVisual state={midFrame.visualState} />);
     expect(screen.getByRole("img", { name: /Recursion Call Tree/i })).toBeInTheDocument();
@@ -311,8 +326,9 @@ describe("UI Components & Hooks", () => {
       problem: "grid-paths",
       n: 4,
     });
-    const finalTabFrame = tabTrace.frames[tabTrace.frames.length - 1]!;
-    if (finalTabFrame.visualState.kind !== "recursion-dp") throw new Error("unexpected state");
+    const finalTabFrame = tabTrace.frames[tabTrace.frames.length - 1];
+    if (!finalTabFrame || finalTabFrame.visualState.kind !== "recursion-dp")
+      throw new Error("unexpected state");
     rerender(<RecursionDpVisual state={finalTabFrame.visualState} />);
     expect(screen.getByRole("table")).toHaveTextContent("6");
   });

@@ -148,7 +148,6 @@ export const SortingVisual = memo(function SortingVisual({ state }: { state: Sor
                 fill={fill}
                 stroke={stroke}
                 strokeWidth="1.5"
-                className="transition-[fill,stroke] duration-75"
               />
               <text
                 x={x + barW / 2}

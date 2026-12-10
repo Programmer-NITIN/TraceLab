@@ -34,11 +34,23 @@ export function buildTreeSequenceWithStatus(params: TreesParams): {
       fallback: [10, 20, 30, 40, 50, 60, 70, 80, 90],
     });
     const deduped = [...new Set(parsed.values)];
+    const hadDupes = deduped.length < parsed.values.length;
+    let paddedMin = false;
+    let candidate = 10;
+    while (deduped.length < TREES_BOUNDS.customSequence.minLen && candidate <= 99) {
+      if (!deduped.includes(candidate)) {
+        deduped.push(candidate);
+        paddedMin = true;
+      }
+      candidate += 5;
+    }
     const warning =
       parsed.warning ??
-      (deduped.length < parsed.values.length
-        ? "Duplicate keys were removed because BST/AVL keys must be unique."
-        : undefined);
+      (paddedMin
+        ? "Duplicate keys were removed and padded to at least 3 distinct keys because BST/AVL keys must be unique."
+        : hadDupes
+          ? "Duplicate keys were removed because BST/AVL keys must be unique."
+          : undefined);
     return { values: deduped, warning };
   }
   const n = params.size;
@@ -422,10 +434,13 @@ export function runTreesSimulation(rawParams: unknown): SimulationTrace {
     x: f.stepIndex,
     y: Number(f.metrics.treeHeight ?? 0),
   }));
-  const idealSeries = frames.map((f, idx) => ({
-    x: f.stepIndex,
-    y: idx === 0 ? 0 : Math.floor(Math.log2(Math.min(sequence.length, Math.max(1, idx)))) + 1,
-  }));
+  const idealSeries = frames.map((f) => {
+    const count = f.visualState.kind === "trees" ? f.visualState.nodes.length : 0;
+    return {
+      x: f.stepIndex,
+      y: count === 0 ? 0 : Math.floor(Math.log2(count)) + 1,
+    };
+  });
 
   const isAvl = params.mode === "avl-balanced";
 

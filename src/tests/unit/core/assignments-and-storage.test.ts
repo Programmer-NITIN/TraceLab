@@ -79,6 +79,8 @@ describe("Assignments Codec & Progress Persistence Store", () => {
     const pDecoded = decodeParamsToken("cache", pTok);
     expect(pDecoded?.policy).toBe("lru");
     expect(decodeParamsToken("cache", "not-valid-b64!")).toBeNull();
+    const arrayTok = Buffer.from("[1,2,3]").toString("base64url");
+    expect(decodeParamsToken("cache", arrayTok)).toBeNull();
 
     // Multi-byte UTF-8 oversized assignment degrades gracefully without throwing in UI lists
     const oversizedUnicode: TeacherAssignment = {
@@ -109,8 +111,33 @@ describe("Assignments Codec & Progress Persistence Store", () => {
   it("hydrates valid persisted JSON, sanitizes comparisons, and recovers from corrupt payloads", () => {
     expect(parseProgressPayload(null).version).toBe(1);
     expect(parseProgressPayload("{broken-json")).toEqual(createDefaultProgress());
-    expect(parseProgressPayload("x".repeat(70000))).toEqual(createDefaultProgress());
+    expect(parseProgressPayload("x".repeat(270_000))).toEqual(createDefaultProgress());
     expect(getServerProgressSnapshot().version).toBe(1);
+
+    // Reject impossible quiz scores above quizTotal
+    expect(
+      parseProgressPayload(
+        JSON.stringify({
+          version: 1,
+          labs: { sorting: { quizBestScore: 8, quizTotal: 3 } },
+        }),
+      ).labs.sorting.quizBestScore,
+    ).toBe(0);
+
+    // Large legitimate assignment library (> 65 KB) must persist cleanly without truncation wipe
+    for (let idx = 0; idx < 25; idx++) {
+      saveTeacherAssignment({
+        ...VALID_ASSIGNMENT,
+        id: `bulk-asgn-${idx}`,
+        title: `Assignment #${idx}: ${"Algorithmic Tradeoffs ".repeat(3)}`,
+        goal: "Measure asymptotic scaling across large ordered sequences cleanly "
+          .repeat(5)
+          .slice(0, 380),
+      });
+    }
+    const afterBulk = parseProgressPayload(window.localStorage.getItem(PROGRESS_STORAGE_KEY));
+    expect(afterBulk.savedAssignments.length).toBeGreaterThanOrEqual(20);
+    resetAllProgress();
 
     const payload = {
       version: 1,

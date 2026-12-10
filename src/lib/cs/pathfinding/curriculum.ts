@@ -116,12 +116,18 @@ export const PATHFINDING_CURRICULUM: LabCurriculum = {
       const rawCost = trace.summaryMetrics.find((m) => m.key === "pathCost")?.value;
       const numericCost = typeof rawCost === "number" ? rawCost : null;
 
+      let optimalCost = numericCost;
+      if (numericCost !== null && algo !== "dijkstra") {
+        const baseline = runPathfindingSimulation({ ...trace.params, algorithm: "dijkstra" });
+        const baselineRaw = baseline.summaryMetrics.find((m) => m.key === "pathCost")?.value;
+        optimalCost = typeof baselineRaw === "number" ? baselineRaw : numericCost;
+      }
+
       let bucket = "optimal-wide";
       if (
         numericCost === null ||
-        (algo === "bfs" && trace.params.terrain === "weighted-swamp") ||
         algo === "dfs" ||
-        (algo === "astar" && Number(trace.params.heuristicWeight) > 1 && numericCost > 18)
+        (optimalCost !== null && numericCost > optimalCost)
       ) {
         bucket = "suboptimal";
       } else if (expanded < 35) {

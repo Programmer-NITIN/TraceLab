@@ -29,6 +29,7 @@ export default async function LabPage({ params, searchParams }: LabPageProps) {
 
   return (
     <LabWorkspaceShell
+      key={`${lab.slug}:${query.stage ?? ""}:${query.p ?? ""}:${query.assignment ?? ""}`}
       slug={lab.slug}
       initialStageParam={query.stage}
       initialParamsToken={query.p}

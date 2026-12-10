@@ -37,6 +37,7 @@ export function GuidedStepsPanel({
       id="panel-experiment"
       role="tabpanel"
       aria-labelledby="tab-experiment"
+      tabIndex={0}
       className="animate-mw-panel-in space-y-4 rounded-2xl border border-slate-700/80 bg-slate-900/90 p-4 shadow-xl"
     >
       <div>
