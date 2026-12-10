@@ -56,7 +56,12 @@ const ExecutionTraceTable = memo(function ExecutionTraceTable({
   activeStep: number;
 }) {
   return (
-    <div className="max-h-72 overflow-auto rounded-2xl border border-slate-600/80 bg-slate-900/95 p-3.5 shadow-xl">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Execution trace table"
+      className="max-h-72 overflow-auto rounded-2xl border border-slate-600/80 bg-slate-900/95 p-3.5 shadow-xl"
+    >
       <table className="w-full border-collapse text-left text-xs">
         <caption className="mb-2 text-left text-sm font-bold text-white">
           {title} — Complete Step-by-Step Execution Log ({rows.length} steps)

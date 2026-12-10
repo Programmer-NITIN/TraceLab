@@ -48,7 +48,7 @@ const PathGridCell = memo(function PathGridCell({
         onKeyDown={(e) => onKeyDownCell(e, row, col)}
         onClick={() => onClickCell(row, col, isActionDisabled)}
         aria-label={ariaLabel}
-        className={`flex aspect-square w-full items-center justify-center rounded border font-mono text-xs font-bold transition-colors duration-150 ${bgClass}`}
+        className={`flex aspect-square w-full items-center justify-center rounded border font-mono text-xs font-bold ${bgClass}`}
       >
         {glyph}
       </button>

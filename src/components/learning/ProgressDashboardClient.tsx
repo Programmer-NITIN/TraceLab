@@ -114,7 +114,12 @@ export function ProgressDashboardClient() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-600/80 bg-slate-900/90 p-4 shadow-xl">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Per-lab CS concept progress table"
+        className="overflow-x-auto rounded-2xl border border-slate-600/80 bg-slate-900/90 p-4 shadow-xl"
+      >
         <table className="w-full border-collapse text-left text-xs sm:text-sm">
           <caption className="mb-3 text-left text-sm font-bold text-white">
             Per-Lab Computer Science Concept Progress

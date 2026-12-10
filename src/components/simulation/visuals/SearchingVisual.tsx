@@ -64,7 +64,7 @@ export const SearchingVisual = memo(function SearchingVisual({
           return (
             <div
               key={`cell-${idx}`}
-              className={`flex flex-col items-center justify-between rounded-lg border px-1.5 py-2 text-center transition-colors duration-150 ${cardClass}`}
+              className={`flex flex-col items-center justify-between rounded-lg border px-1.5 py-2 text-center ${cardClass}`}
             >
               <span className={`font-mono text-[10px] font-semibold ${indexClass}`}>[{idx}]</span>
               <span className="my-0.5 font-mono text-sm font-bold">{val}</span>

@@ -164,7 +164,12 @@ export const RecursionDpVisual = memo(function RecursionDpVisual({
             Press Run or Step Forward to watch the recursive call tree and memo pruning unfold.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Recursion call tree viewport"
+            className="overflow-x-auto rounded-lg"
+          >
             <svg
               viewBox={`0 0 ${layout.width} ${layout.height}`}
               width={layout.width}
@@ -258,7 +263,12 @@ export const RecursionDpVisual = memo(function RecursionDpVisual({
 
       {/* 2D Lattice DP Grid Table (for grid-paths) */}
       {state.dpGrid && state.dpGrid.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-900/90 p-3">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="2D Dynamic Programming lattice table"
+          className="overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-900/90 p-3"
+        >
           <table className="w-full border-collapse text-center font-mono text-xs">
             <caption className="mb-1.5 text-left font-sans text-xs font-bold text-white">
               2D Dynamic Programming Lattice Table (dp[row][col])

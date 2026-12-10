@@ -36,7 +36,7 @@ export const CacheVisual = memo(function CacheVisual({ state }: { state: CacheFr
             return (
               <span
                 key={`req-${idx}`}
-                className={`inline-flex min-w-8 flex-col items-center rounded-md border px-2 py-1 font-mono text-xs font-bold transition-colors ${cls}`}
+                className={`inline-flex min-w-8 flex-col items-center rounded-md border px-2 py-1 font-mono text-xs font-bold ${cls}`}
               >
                 <span>{page}</span>
                 <span className={`text-[10px] font-semibold ${subCls}`}>#{idx + 1}</span>
@@ -85,7 +85,7 @@ export const CacheVisual = memo(function CacheVisual({ state }: { state: CacheFr
             return (
               <div
                 key={`slot-${slotIdx}`}
-                className={`rounded-xl border p-2.5 transition-colors ${
+                className={`rounded-xl border p-2.5 ${
                   isJustAccessed
                     ? "border-cyan-400 bg-cyan-950/50 ring-1 ring-cyan-400/50"
                     : "border-slate-500 bg-slate-900/90"
@@ -115,7 +115,12 @@ export const CacheVisual = memo(function CacheVisual({ state }: { state: CacheFr
 
       {/* Step-by-Step Cache Frame Matrix Table */}
       {state.timeline.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-900/95 p-2.5">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Page replacement frame matrix table"
+          className="overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-900/95 p-2.5"
+        >
           <table className="w-full border-collapse text-center font-mono text-xs">
             <caption className="mb-1.5 text-left font-sans text-xs font-bold text-white">
               Page Replacement Frame Matrix Across Requests (#1–#{state.timeline.length})

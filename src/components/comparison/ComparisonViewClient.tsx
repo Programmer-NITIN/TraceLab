@@ -285,7 +285,12 @@ export function ComparisonViewClient({
         </div>
         <p className="text-sm font-medium text-slate-200">{delta.causalExplanation}</p>
 
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Config A vs Config B metric comparison table"
+          className="overflow-x-auto rounded-lg"
+        >
           <table className="w-full border-collapse text-left text-xs sm:text-sm">
             <caption className="mb-2 text-left text-xs font-bold uppercase tracking-wide text-slate-300">
               Metric Comparison: Config A vs. Config B

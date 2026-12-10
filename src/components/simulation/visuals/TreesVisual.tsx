@@ -34,7 +34,12 @@ export const TreesVisual = memo(function TreesVisual({ state }: { state: TreesFr
           Empty tree — press Run or Step Forward to insert keys one by one.
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Binary Search Tree diagram viewport"
+          className="overflow-x-auto rounded-xl"
+        >
           <svg
             viewBox={`0 0 ${width} ${height}`}
             width={width > 640 ? width : undefined}
